@@ -102,7 +102,20 @@ void MeshAsset::buildBVH() {
     bvh = BVH(MeshView{positions, triangles});
 }
 
-void MeshAsset::walk(
+void MeshAsset::walkPoint(
+    const State &state,
+    const State &other,
+    const raylib::Vector3 point,
+    std::vector<int> &out
+) const {
+    Bounds bounds({
+        point - raylib::Vector3::One(),
+        point + raylib::Vector3::One(),
+    });
+    bvh.narrow(state, other, bounds, out);
+}
+
+void MeshAsset::walkTrees(
     const State &state,
     const State &other,
     const MeshAsset &assetOther,

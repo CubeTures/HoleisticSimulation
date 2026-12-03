@@ -26,7 +26,7 @@ int main() {
         clock.startLoop();
 
         if (clock.readyPhysics()) {
-            arena->stepForces(clock.deltaPhysics());
+            arena->stepVelocity(clock.deltaPhysics());
             arena->updateCandidates();
             arena->updateContacts();
             arena->resolveContacts(clock.deltaPhysics());

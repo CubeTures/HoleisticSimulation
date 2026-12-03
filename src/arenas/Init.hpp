@@ -51,7 +51,7 @@ Arena *init() {
         MeshGraphics{
             BlinnPhongShader::Material::fromColor(raylib::Color::Blue()),
         },
-        {},
+        {gravity},
         ball
     );
 

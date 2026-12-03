@@ -3,12 +3,11 @@
 #include <algorithm>
 #include <memory>
 #include <numeric>
+#include "Constants.hpp"
 
 #include "assets/Bounds.hpp"
 #include "structures/MeshView.hpp"
 #include "structures/State.hpp"
-
-constexpr int MAX_LEAF_SIZE = 4;
 
 class BVH {
   public:
@@ -104,6 +103,26 @@ class BVH {
         const State &state,
         const Node &node,
         const State &other,
+        const Bounds &boundsOther,
+        std::vector<int> &results
+    ) const {
+        if (!node.bounds.overlap(state, other, boundsOther)) {
+            return;
+        }
+
+        if (node.isLeaf()) {
+            results.insert(results.end(), node.tris.begin(), node.tris.end());
+            return;
+        }
+
+        narrow(state, *node.left, other, boundsOther, results);
+        narrow(state, *node.right, other, boundsOther, results);
+    }
+
+    void narrow(
+        const State &state,
+        const Node &node,
+        const State &other,
         const Node &nodeOther,
         std::vector<Pair> &results
     ) const {
@@ -148,6 +167,15 @@ class BVH {
     bool broad(const State &state, const State &other, const BVH &bvhOther)
         const {
         return tree->bounds.overlap(state, other, bvhOther.tree->bounds);
+    }
+
+    void narrow(
+        const State &state,
+        const State &other,
+        const Bounds &boundsOther,
+        std::vector<int> &results
+    ) const {
+        narrow(state, *tree, other, boundsOther, results);
     }
 
     void narrow(

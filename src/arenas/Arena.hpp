@@ -96,7 +96,7 @@ struct Arena {
         );
     }
 
-    void stepForces(double dt) {
+    void stepVelocity(double dt) {
         for (const Mapping &m : _map) {
             m.stepVelocity(*this, next[m.id], dt);
         }

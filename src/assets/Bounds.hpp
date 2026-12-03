@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cmath>
+#include <initializer_list>
 #include <limits>
 
 #include "Vector3.hpp"
@@ -48,6 +49,15 @@ struct Bounds {
     }
 
   public:
+    Bounds() {
+    }
+
+    Bounds(std::initializer_list<raylib::Vector3> points) : Bounds() {
+        for (const raylib::Vector3 p : points) {
+            grow(p);
+        }
+    }
+
     bool overlap(
         const State &state,
         const State &other,

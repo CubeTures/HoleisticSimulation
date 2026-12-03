@@ -16,7 +16,7 @@ inline void meshMesh(
     std::vector<Contact> &contacts
 ) {
     std::unordered_map<int, std::vector<int>> vertices;
-    mi.walk(si, sj, mj, vertices);
+    mi.walkTrees(si, sj, mj, vertices);
 
     for (const auto &[i, candidates] : vertices) {
         raylib::Vector3 world =

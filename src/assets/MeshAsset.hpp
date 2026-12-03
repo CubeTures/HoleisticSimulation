@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "Model.hpp"
+#include "Vector3.hpp"
 
 #include "assets/BVH.hpp"
 #include "structures/Mat3.hpp"
@@ -43,7 +44,14 @@ class MeshAsset {
         };
     }
 
-    void walk(
+    void walkPoint(
+        const State &state,
+        const State &other,
+        const raylib::Vector3 point,
+        std::vector<int> &out
+    ) const;
+
+    void walkTrees(
         const State &state,
         const State &other,
         const MeshAsset &assetOther,

@@ -1,5 +1,6 @@
 #pragma once
 
+constexpr int MAX_LEAF_SIZE = 4;
 constexpr float MAX_COLLISION_DIST = 1.0f;
 constexpr int ITERATIONS = 10;
 constexpr float ALLOWED_PENETRATION = 0.01f;
