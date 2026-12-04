@@ -1,22 +1,25 @@
 #include <cstdio>
 #include <utility>
 
+#include "Constants.hpp"
 #include <Camera3D.hpp>
 #include <Color.hpp>
 #include <Functions.hpp>
 #include <Window.hpp>
 
 #include "arenas/Init.hpp"
+#include "interface/GUI.hpp"
 #include "shaders/Renderer.hpp"
 #include "system/Clock.hpp"
 #include "system/Controller.hpp"
 
 int main() {
-    raylib::Window window(1280, 720);
+    raylib::Window window(WINDOW_WIDTH, WINDOW_HEIGHT);
     raylib::Camera3D camera(
         raylib::Vector3(0, 0, -20), raylib::Vector3(0, 0, 1)
     );
     Controller controller(camera, 10);
+    GUI gui;
 
     Arena *arena = init();
     Renderer renderer(BlinnPhongShader{}, ParticleShader{});
@@ -36,6 +39,7 @@ int main() {
         }
 
         if (clock.readyGraphics()) {
+            gui.listen(clock.deltaGraphics(), arena->game, controller);
             controller.listen(clock.deltaGraphics());
 
             window.BeginDrawing();
@@ -45,6 +49,7 @@ int main() {
             renderer.draw(*arena, camera);
 
             camera.EndMode();
+            gui.draw(arena->game);
             window.EndDrawing();
             clock.resetGraphics();
         }

@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "Vector3.hpp"
+#include "game/Game.hpp"
 #include <Camera3D.hpp>
 #include <Functions.hpp>
 #include <Window.hpp>
@@ -34,6 +35,8 @@ struct Arena {
     }
 
   public:
+	Game game;
+
     std::vector<Mapping> _map;
     std::vector<MeshAsset> assets;
     std::unordered_map<std::string, int> assetsMap;
@@ -92,8 +95,11 @@ struct Arena {
             forceIds.push_back(forcesMap.at(f));
         }
 
-        _map.push_back(Mapping{static_cast<int>(_map.size()), assetId, forceIds}
-        );
+        _map.push_back(Mapping{
+            static_cast<int>(_map.size()),
+            assetId,
+            forceIds,
+        });
     }
 
     void stepVelocity(double dt) {

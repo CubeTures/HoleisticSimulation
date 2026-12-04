@@ -4,5 +4,6 @@
 
 #include "forces/FlockForce.hpp"
 #include "forces/FunctionalForce.hpp"
+#include "forces/StrokeForce.hpp"
 
-using Force = std::variant<FunctionalForce, FlockForce>;
+using Force = std::variant<FunctionalForce, StrokeForce, FlockForce>;

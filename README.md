@@ -1,7 +1,20 @@
 # Hole-istic Simulation
 
-## Assets
+## TODO
 
-- Obtained from [noclip.website](https://noclip.website/#WiiSports)
-- Extracted using [BrawlCrate](https://github.com/soopercool101/BrawlCrate)
-- Converted using [assimp](https://github.com/assimp/assimp)
+- Procedural ground generation
+- Wind effects
+- Holes & markers
+- Multiple clubs
+- Compass
+- Trees
+- Lakes
+- Sand pit
+- Ball trail
+
+## AI Use
+
+- `interface/`
+	- `GUI.hpp`
+    - `Bouncer.hpp`
+    - `StrokePicker.hpp`

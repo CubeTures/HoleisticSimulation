@@ -6,6 +6,8 @@
 
 class Controller {
   private:
+    bool enabled = true;
+
     raylib::Camera3D &camera;
     double speed;
 
@@ -18,6 +20,10 @@ class Controller {
     void listen(double dt) {
         camera.Update(CAMERA_THIRD_PERSON);
 
+        if (!enabled) {
+            return;
+        }
+
         double dist = speed * dt;
         if (IsKeyDown(KEY_SPACE)) {
             CameraMoveUp(&camera, dist);
@@ -25,5 +31,9 @@ class Controller {
         if (IsKeyDown(KEY_LEFT_SHIFT)) {
             CameraMoveUp(&camera, -dist);
         }
+    }
+
+    void toggle() {
+        enabled = !enabled;
     }
 };

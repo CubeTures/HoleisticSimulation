@@ -7,6 +7,7 @@
 #include "colliders/Collider.hpp"
 #include "forces/FlockForce.hpp"
 #include "forces/FunctionalForce.hpp"
+#include "forces/StrokeForce.hpp"
 #include "structures/Overloaded.hpp"
 #include "structures/State.hpp"
 
@@ -17,19 +18,21 @@ void Mapping::stepVelocity(const Arena &arena, State &next, double dt) const {
         return;
     }
 
+    float h = static_cast<float>(dt);
     raylib::Vector3 force = raylib::Vector3::Zero();
     raylib::Vector3 torque = raylib::Vector3::Zero();
     for (int i : forces) {
-        force += std::visit(
+        auto [f, t] = std::visit(
             overloaded{
                 [&](const FunctionalForce &f) { return f.at(next); },
+                [&](const StrokeForce &f) { return f.at(next, h); },
                 [&](const FlockForce &f) { return f.at(arena, next); },
             },
             arena.forces[i]
         );
+        force += f;
+        torque += t;
     }
-
-    float h = static_cast<float>(dt);
 
     raylib::Vector3 a = force / next.mass;
     next.velocity = next.velocity + a * h;

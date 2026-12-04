@@ -8,7 +8,10 @@
 
 #include "arenas/Arena.hpp"
 #include "colliders/Collider.hpp"
+#include "forces/Force.hpp"
+#include "forces/ForceResult.hpp"
 #include "forces/FunctionalForce.hpp"
+#include "forces/StrokeForce.hpp"
 #include "graphics/MeshGraphics.hpp"
 #include "shaders/BlinnPhongShader.hpp"
 #include "structures/State.hpp"
@@ -22,8 +25,14 @@ Arena *init() {
 
     std::string gravity = "gravity";
     arena->addForce(gravity, FunctionalForce([](const State &s) {
-                        return raylib::Vector3(0, -9.8, 0) * s.mass;
+                        return ForceResult{
+                            raylib::Vector3(0, -9.8, 0) * s.mass,
+                            raylib::Vector3::Zero(),
+                        };
                     }));
+
+    std::string stroke = "stroke";
+    arena->addForce(stroke, StrokeForce(arena->game.stroke));
 
     State state;
     state.restitution = 0.1;
@@ -43,7 +52,7 @@ Arena *init() {
 
     state = State();
     state.scale = 0.5;
-    state.restitution = 0.1;
+    state.restitution = 0.4;
     state.position = raylib::Vector3(1, 2, 0);
     arena->addEntity(
         state,
@@ -51,7 +60,7 @@ Arena *init() {
         MeshGraphics{
             BlinnPhongShader::Material::fromColor(raylib::Color::Blue()),
         },
-        {gravity},
+        {gravity, stroke},
         ball
     );
 
