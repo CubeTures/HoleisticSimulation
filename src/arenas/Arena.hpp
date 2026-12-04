@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <unordered_map>
 #include <utility>
 #include <variant>
@@ -35,7 +36,7 @@ struct Arena {
     }
 
   public:
-	Game game;
+    Game game;
 
     std::vector<Mapping> _map;
     std::vector<MeshAsset> assets;
@@ -50,6 +51,9 @@ struct Arena {
     std::vector<Force> forces;
     std::unordered_map<std::string, int> forcesMap;
     std::vector<Generator> generators;
+
+    using Listener = std::function<void(const Arena &)>;
+    std::vector<Listener> listeners;
 
     using Candidate = std::pair<int, int>;
     std::vector<Candidate> candidates;
@@ -73,7 +77,7 @@ struct Arena {
         forcesMap.emplace(name, index);
     }
 
-    void addEntity(
+    int addEntity(
         State state,
         Collider collider,
         Graphics graphic,
@@ -95,11 +99,24 @@ struct Arena {
             forceIds.push_back(forcesMap.at(f));
         }
 
+        int id = static_cast<int>(_map.size());
         _map.push_back(Mapping{
-            static_cast<int>(_map.size()),
+            id,
             assetId,
             forceIds,
         });
+
+        return id;
+    }
+
+    void addListener(Listener listener) {
+        listeners.push_back(listener);
+    }
+
+    void listen() {
+        for (const auto l : listeners) {
+            l(*this);
+        }
     }
 
     void stepVelocity(double dt) {

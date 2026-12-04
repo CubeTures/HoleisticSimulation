@@ -10,5 +10,10 @@ inline void sphereSphere(
     const State &sj,
     std::vector<Contact> &contacts
 ) {
-    // TODO
+    if (si.position.Distance(sj.position) <= si.scale + sj.scale) {
+        raylib::Vector3 n = (si.position - sj.position).Normalize();
+        raylib::Vector3 a = (sj.position - si.position).Normalize() * si.scale;
+        raylib::Vector3 b = n * sj.scale;
+        contacts.emplace_back(a, b, n, a.Distance(b));
+    }
 }

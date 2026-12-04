@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cmath>
+
 #include "Vector3.hpp"
 #include "game/Stroke.hpp"
 
@@ -19,8 +21,13 @@ class StrokeForce {
             return NO_FORCE_RESULT;
         }
 
+        raylib::Vector3 forward(
+            std::cos(stroke.angle), 0, std::sin(stroke.angle)
+        );
+        raylib::Vector3 up(0, 1, 0);
+
         ForceResult result = {
-            raylib::Vector3(0, 10, 0) * stroke.strength * s.mass / h,
+            (forward + up) * 10 * stroke.strength * s.mass / h,
             raylib::Vector3::Zero(),
         };
 

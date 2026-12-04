@@ -21,7 +21,7 @@ int main() {
     Controller controller(camera, 10);
     GUI gui;
 
-    Arena *arena = init();
+    Arena *arena = init(camera);
     Renderer renderer(BlinnPhongShader{}, ParticleShader{});
     Clock clock(window, 60, 600);
 
@@ -41,6 +41,7 @@ int main() {
         if (clock.readyGraphics()) {
             gui.listen(clock.deltaGraphics(), arena->game, controller);
             controller.listen(clock.deltaGraphics());
+			arena->listen();
 
             window.BeginDrawing();
             window.ClearBackground(raylib::Color::Black());
