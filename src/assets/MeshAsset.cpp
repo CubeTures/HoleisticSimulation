@@ -6,8 +6,38 @@
 #include <set>
 #include <utility>
 
+#include "MeshUnmanaged.hpp"
+
 #include "assets/BVH.hpp"
+#include "structures/MeshView.hpp"
 #include "structures/TriangleIndex.hpp"
+
+raylib::MeshUnmanaged MeshAsset::buildMesh(const MeshView &view) {
+    ::Mesh mesh = {};
+    mesh.triangleCount = view.triangles.size();
+    mesh.vertexCount = view.triangles.size() * 3;
+    mesh.vertices = (float *)MemAlloc(mesh.vertexCount * 3 * sizeof(float));
+    mesh.normals = (float *)MemAlloc(mesh.vertexCount * 3 * sizeof(float));
+
+    int v = 0;
+    for (const TriangleIndex &tri : view.triangles) {
+        raylib::Vector3 a = view.positions[tri.i], b = view.positions[tri.j],
+                        c = view.positions[tri.k];
+        raylib::Vector3 n = (b - a).CrossProduct(c - a).Normalize();
+        for (const raylib::Vector3 &p : {a, b, c}) {
+            mesh.vertices[3 * v + 0] = p.x;
+            mesh.vertices[3 * v + 1] = p.y;
+            mesh.vertices[3 * v + 2] = p.z;
+            mesh.normals[3 * v + 0] = n.x;
+            mesh.normals[3 * v + 1] = n.y;
+            mesh.normals[3 * v + 2] = n.z;
+            v++;
+        }
+    }
+
+    UploadMesh(&mesh, false);
+    return mesh;
+}
 
 void MeshAsset::loadModel() {
     std::map<std::tuple<float, float, float>, int> seenVertices;

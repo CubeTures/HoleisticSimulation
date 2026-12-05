@@ -42,7 +42,7 @@ class BlinnPhongShader {
         static Material fromColor(
             const raylib::Color color,
             float ambient = 0.15f,
-            float specular = 0.4f,
+            float specular = 0.04f,
             float shininess = 32.0f
         ) {
             raylib::Vector3 c(
@@ -50,7 +50,7 @@ class BlinnPhongShader {
             );
             return Material{
                 c * ambient,
-                c * (1.0f - ambient),
+                c,
                 raylib::Vector3(specular, specular, specular),
                 shininess,
             };

@@ -3,16 +3,19 @@
 #include <unordered_map>
 #include <vector>
 
+#include "MeshUnmanaged.hpp"
 #include "Model.hpp"
 #include "Vector3.hpp"
 
 #include "assets/BVH.hpp"
 #include "structures/Mat3.hpp"
+#include "structures/MeshView.hpp"
 #include "structures/Triangle.hpp"
 #include "structures/TriangleIndex.hpp"
 
 class MeshAsset {
   private:
+    static raylib::MeshUnmanaged buildMesh(const MeshView &view);
     void loadModel();
     void setTraits();
     void buildBVH();
@@ -30,6 +33,12 @@ class MeshAsset {
     BVH bvh;
 
     MeshAsset(std::string filename) : model(RES_DIR + filename) {
+        loadModel();
+        setTraits();
+        buildBVH();
+    }
+
+    MeshAsset(const MeshView &view) : model(buildMesh(view)) {
         loadModel();
         setTraits();
         buildBVH();

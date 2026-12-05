@@ -13,8 +13,8 @@
 #include "forces/ForceResult.hpp"
 #include "forces/FunctionalForce.hpp"
 #include "forces/StrokeForce.hpp"
+#include "generators/TerrainGenerator.hpp"
 #include "graphics/MeshGraphics.hpp"
-#include "graphics/PlaneGraphics.hpp"
 #include "shaders/BlinnPhongShader.hpp"
 #include "structures/State.hpp"
 
@@ -23,7 +23,11 @@ Arena *init(Camera3D &camera) {
 
     std::string cube = "/models/obj/cube.obj";
     std::string ball = "/models/obj/ball.obj";
-    arena->addMeshAssets({cube, ball});
+    arena->loadMeshAssets({cube, ball});
+
+    std::string terrain = "terrain";
+    TerrainGenerator terrainGenerator(100);
+    arena->addMeshAsset(terrain, terrainGenerator.view());
 
     std::string gravity = "gravity";
     arena->addForce(gravity, FunctionalForce([](const State &s) {
@@ -40,7 +44,8 @@ Arena *init(Camera3D &camera) {
 
     State state;
     state.restitution = 0.1;
-    state.position = raylib::Vector3(-1, 2, 0);
+	state.friction = 0.5;
+    state.position = raylib::Vector3(-1, 10, 0);
     state.orientation = Mat3::fromQuaternion(QuaternionFromAxisAngle(
         raylib::Vector3(1, 0, 1).Normalize(), 30 * DEG2RAD
     ));
@@ -59,7 +64,7 @@ Arena *init(Camera3D &camera) {
     state.restitution = 0.4;
     state.friction = 0.5;
     state.drag = 0.05;
-    state.position = raylib::Vector3(1, 2, 0);
+    state.position = raylib::Vector3(1, 10, 0);
     int ballId = arena->addEntity(
         state,
         SphereCollider{},
@@ -76,14 +81,14 @@ Arena *init(Camera3D &camera) {
     state.friction = 0.8;
     state.drag = 0.075;
     state.mass = 100;
-    state.position = raylib::Vector3(0, -5, 0);
     arena->addEntity(
         state,
-        PlaneCollider{},
-        PlaneGraphics{
+        MeshCollider{},
+        MeshGraphics{
             BlinnPhongShader::Material::fromColor(raylib::Color::DarkGreen()),
         },
-        {}
+        {},
+        terrain
     );
 
     arena->addListener([&camera, ballId](const Arena &arena) {
@@ -96,6 +101,22 @@ Arena *init(Camera3D &camera) {
         camera.position = cPos;
         camera.target = pos;
     });
+
+    // state = State();
+    // state._static = true;
+    // state.restitution = 0.1;
+    // state.friction = 0.8;
+    // state.drag = 0.075;
+    // state.mass = 100;
+    // state.position = raylib::Vector3(0, -5, 0);
+    // arena->addEntity(
+    //     state,
+    //     PlaneCollider{},
+    //     PlaneGraphics{
+    //         BlinnPhongShader::Material::fromColor(raylib::Color::DarkGreen()),
+    //     },
+    //     {}
+    // );
 
     // state = State();
     // state._static = true;

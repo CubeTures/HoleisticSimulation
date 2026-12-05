@@ -2,9 +2,7 @@
 
 ## TODO
 
-- Stroke mechanics
 - Procedural ground generation
-- Rolling down slopes
 - Wind effects
 - Holes & markers
 - Multiple clubs
@@ -19,5 +17,5 @@
 
 - `interface/`
     - `GUI.hpp`
-        - `Bouncer.hpp`
-        - `StrokePicker.hpp`
+    - `Bouncer.hpp`
+    - `StrokePicker.hpp`

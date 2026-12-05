@@ -26,6 +26,7 @@
 #include "graphics/Graphics.hpp"
 #include "structures/Contact.hpp"
 #include "structures/Mapping.hpp"
+#include "structures/MeshView.hpp"
 #include "structures/Overloaded.hpp"
 #include "structures/State.hpp"
 
@@ -59,15 +60,21 @@ struct Arena {
     std::vector<Candidate> candidates;
     std::vector<Contact> contacts;
 
-    void addMeshAsset(std::string filename) {
+    void addMeshAsset(std::string name, const MeshView &view) {
+        int index = static_cast<int>(assets.size());
+        assets.push_back(MeshAsset(view));
+        assetsMap.insert({name, index});
+    }
+
+    void loadMeshAsset(std::string filename) {
         int index = static_cast<int>(assets.size());
         assets.push_back(MeshAsset(filename));
         assetsMap.insert({filename, index});
     }
 
-    void addMeshAssets(std::vector<std::string> filenames) {
+    void loadMeshAssets(std::vector<std::string> filenames) {
         for (std::string filename : filenames) {
-            addMeshAsset(filename);
+            loadMeshAsset(filename);
         }
     }
 
