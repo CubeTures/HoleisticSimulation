@@ -68,7 +68,8 @@ void Mapping::updateMoment(const Arena &arena, State &next) const {
     std::visit(
         overloaded{
             [&](const SphereCollider &) {
-                // TODO
+                next.moment = Mat3::identity() * 0.4f * next.mass * next.scale * next.scale;
+				next.momentInv = next.moment.inverse();
             },
             [&](const MeshCollider &) {
                 const MeshAsset &a = arena.assets.at(asset);

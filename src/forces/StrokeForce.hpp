@@ -1,9 +1,11 @@
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 
 #include "Vector3.hpp"
 #include "game/Stroke.hpp"
+#include <raylib.h>
 
 #include "forces/ForceResult.hpp"
 #include "structures/State.hpp"
@@ -26,9 +28,16 @@ class StrokeForce {
         );
         raylib::Vector3 up(0, 1, 0);
 
+        float x = stroke.horizontal;
+        float y = stroke.vertical;
+        float depth = std::sqrt(std::max(0.0f, 1.0f - x * x - y * y));
+        raylib::Vector3 right = forward.CrossProduct(up);
+        raylib::Vector3 r = (right * x + up * y - forward * depth) * s.scale;
+
         ForceResult result = {
-            (forward + up) * 10 * stroke.strength * s.mass / h,
-            raylib::Vector3::Zero(),
+            // TODO change up based on club type
+            (forward + (up * 1.0f)) * 10 * stroke.strength * s.mass / h,
+            r.CrossProduct(forward) * 2 * stroke.strength / h,
         };
 
         stroke.reset();

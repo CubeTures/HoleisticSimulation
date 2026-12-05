@@ -8,10 +8,10 @@
 struct State {
     State()
         : _static(false), _active(true), scale(1.0f), friction(0.0f),
-          restitution(1.0f), mass(1.0f), position(raylib::Vector3::Zero()),
-          velocity(raylib::Vector3::Zero()), moment(Mat3::identity()),
-          momentInv(Mat3::identity()), orientation(Mat3::identity()),
-          angular(raylib::Vector3::Zero()),
+          drag(0.0f), restitution(1.0f), mass(1.0f),
+          position(raylib::Vector3::Zero()), velocity(raylib::Vector3::Zero()),
+          moment(Mat3::identity()), momentInv(Mat3::identity()),
+          orientation(Mat3::identity()), angular(raylib::Vector3::Zero()),
           angularMomentum(raylib::Vector3::Zero()) {
     }
 
@@ -20,6 +20,7 @@ struct State {
 
     float scale;
     float friction;
+    float drag;
     float restitution;
 
     float mass;

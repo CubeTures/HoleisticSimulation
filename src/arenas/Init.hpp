@@ -33,6 +33,8 @@ Arena *init(Camera3D &camera) {
                         };
                     }));
 
+    // TODO magnus force
+
     std::string stroke = "stroke";
     arena->addForce(stroke, StrokeForce(arena->game.stroke));
 
@@ -55,6 +57,8 @@ Arena *init(Camera3D &camera) {
     state = State();
     state.scale = 0.5;
     state.restitution = 0.4;
+    state.friction = 0.5;
+    state.drag = 0.05;
     state.position = raylib::Vector3(1, 2, 0);
     int ballId = arena->addEntity(
         state,
@@ -69,6 +73,8 @@ Arena *init(Camera3D &camera) {
     state = State();
     state._static = true;
     state.restitution = 0.1;
+    state.friction = 0.8;
+    state.drag = 0.075;
     state.mass = 100;
     state.position = raylib::Vector3(0, -5, 0);
     arena->addEntity(

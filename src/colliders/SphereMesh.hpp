@@ -2,6 +2,7 @@
 
 #include <optional>
 #include <vector>
+
 #include "Vector3.hpp"
 
 #include "assets/MeshAsset.hpp"
@@ -40,10 +41,11 @@ inline void sphereMesh(
 
             if (!contact.has_value() || depth >= contact->depth) {
                 n = sj.orientation * n;
-                raylib::Vector3 worldOther =
+                raylib::Vector3 a = si.position - n * si.scale;
+                raylib::Vector3 b =
                     sj.orientation * (pointClosest * sj.scale) + sj.position;
 
-                contact = Contact{si.position, worldOther, n, depth};
+                contact = Contact{a, b, n, depth};
             }
         }
     }

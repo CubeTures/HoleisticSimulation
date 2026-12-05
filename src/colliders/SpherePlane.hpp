@@ -15,7 +15,8 @@ inline void spherePlane(
     float depth = si.scale - along;
 
     if (depth >= 0) {
-        raylib::Vector3 closest = si.position - n * along;
-        contacts.emplace_back(si.position, closest, n, depth);
+        raylib::Vector3 a = si.position - n * si.scale;
+        raylib::Vector3 b = si.position - n * along;
+        contacts.emplace_back(a, b, n, depth);
     }
 }

@@ -245,6 +245,9 @@ struct Arena {
         c.massN = effectiveMass(si, sj, c.ra, c.rb, c.normal);
         c.massT1 = effectiveMass(si, sj, c.ra, c.rb, c.t1);
         c.massT2 = effectiveMass(si, sj, c.ra, c.rb, c.t2);
+        c.massRN = effectiveAngularMass(si, sj, c.normal);
+        c.massR1 = effectiveAngularMass(si, sj, c.t1);
+        c.massR2 = effectiveAngularMass(si, sj, c.t2);
 
         float positional =
             BIAS_FACTOR * dtInv * std::max(0.0f, c.depth - ALLOWED_PENETRATION);
@@ -281,18 +284,64 @@ struct Arena {
         return k > 0.0f ? 1.0f / k : 0.0f;
     }
 
+    inline static float effectiveAngularMass(
+        const State &si,
+        const State &sj,
+        const raylib::Vector3 &d
+    ) {
+        float k =
+            d.DotProduct(si.momentInv * d) + d.DotProduct(sj.momentInv * d);
+        return k > 0.0f ? 1.0f / k : 0.0f;
+    }
+
     inline void solveContact(Contact &c) {
         const State &si = next[c.i];
         const State &sj = next[c.j];
 
-        float vn = c.normal.DotProduct(relativeVelocity(c));
-        accumulate(c, c.normal, c.pn, c.massN * (c.bias - vn), 0.0f, INFINITY);
+        // linear impulses
+        {
+            float maxPt = std::sqrt(si.friction * sj.friction) * c.pn;
+            raylib::Vector3 vr = relativeVelocity(c);
+            float pt1 = c.pt1 - c.massT1 * c.t1.DotProduct(vr);
+            float pt2 = c.pt2 - c.massT2 * c.t2.DotProduct(vr);
 
-        float maxPt = std::sqrt(si.friction * sj.friction) * c.pn;
-        float vt1 = c.t1.DotProduct(relativeVelocity(c));
-        accumulate(c, c.t1, c.pt1, -c.massT1 * vt1, -maxPt, maxPt);
-        float vt2 = c.t2.DotProduct(relativeVelocity(c));
-        accumulate(c, c.t2, c.pt2, -c.massT2 * vt2, -maxPt, maxPt);
+            clampLength(pt1, pt2, maxPt);
+            applyImpulse(c, c.t1 * (pt1 - c.pt1) + c.t2 * (pt2 - c.pt2));
+            c.pt1 = pt1;
+            c.pt2 = pt2;
+
+            float vn = c.normal.DotProduct(relativeVelocity(c));
+            accumulate(
+                c, c.normal, c.pn, c.massN * (c.bias - vn), 0.0f, INFINITY
+            );
+        }
+
+        // angular impulses
+        {
+            float maxPr = std::sqrt(si.drag * sj.drag) * c.pn;
+            raylib::Vector3 wr = relativeAngular(si, sj);
+            float pr1 = c.pr1 - c.massR1 * c.t1.DotProduct(wr);
+            float pr2 = c.pr2 - c.massR2 * c.t2.DotProduct(wr);
+
+            clampLength(pr1, pr2, maxPr);
+            applyAngularImpulse(c, c.t1 * (pr1 - c.pr1) + c.t2 * (pr2 - c.pr2));
+            c.pr1 = pr1;
+            c.pr2 = pr2;
+
+            float wn = c.normal.DotProduct(relativeAngular(si, sj));
+            accumulateAngular(
+                c, c.normal, c.prn, -c.massRN * wn, -maxPr, maxPr
+            );
+        }
+    }
+
+    inline static void clampLength(float &x, float &y, float max) {
+        float length = std::sqrt(x * x + y * y);
+        if (length > max) {
+            float k = max / length;
+            x *= k;
+            y *= k;
+        }
     }
 
     inline void accumulate(
@@ -305,8 +354,10 @@ struct Arena {
     ) {
         float p0 = p;
         p = std::clamp(p0 + dp, lo, hi);
-        raylib::Vector3 r = d * (p - p0);
+        applyImpulse(c, d * (p - p0));
+    }
 
+    inline void applyImpulse(const Contact &c, const raylib::Vector3 &r) {
         State &si = next[c.i];
         State &sj = next[c.j];
         if (!si._static) {
@@ -327,5 +378,38 @@ struct Arena {
         raylib::Vector3 va = si.velocity + si.angular.CrossProduct(c.ra);
         raylib::Vector3 vb = sj.velocity + sj.angular.CrossProduct(c.rb);
         return va - vb;
+    }
+
+    inline void accumulateAngular(
+        const Contact &c,
+        const raylib::Vector3 &d,
+        float &p,
+        float dp,
+        float lo,
+        float hi
+    ) {
+        float p0 = p;
+        p = std::clamp(p0 + dp, lo, hi);
+        applyAngularImpulse(c, d * (p - p0));
+    }
+
+    inline void applyAngularImpulse(
+        const Contact &c,
+        const raylib::Vector3 &l
+    ) {
+        State &si = next[c.i];
+        State &sj = next[c.j];
+        if (!si._static) {
+            si.angularMomentum += l;
+            si.updateAngular();
+        }
+        if (!sj._static) {
+            sj.angularMomentum -= l;
+            sj.updateAngular();
+        }
+    }
+
+    inline raylib::Vector3 relativeAngular(const State &si, const State &sj) {
+        return si.angular - sj.angular;
     }
 };
