@@ -7,6 +7,7 @@
 #include <raylib.h>
 #include <rlgl.h>
 
+#include "arenas/Arena.hpp"
 #include "shaders/ShaderSource.hpp"
 
 namespace {
@@ -91,7 +92,7 @@ SkyShader::SkyShader()
 SkyShader::View SkyShader::View::fromCamera(
     const raylib::Camera3D &camera,
     float aspect,
-    float time
+    const raylib::Vector2 &windOffset
 ) {
     raylib::Vector3 position = camera.position;
     raylib::Vector3 forward =
@@ -106,7 +107,7 @@ SkyShader::View SkyShader::View::fromCamera(
         up,
         raylib::Vector2(tanHalfFov * aspect, tanHalfFov),
         raylib::Vector2(position.x, position.z) * CLOUDS_SCALE,
-        time,
+        windOffset,
     };
 }
 
@@ -126,7 +127,7 @@ SkyShader::ViewLocs SkyShader::ViewLocs::find(
         loc("cameraUp"),
         loc("cameraTanHalfFov"),
         loc("cloudsOffset"),
-        loc("time"),
+        loc("windOffset"),
     };
 }
 
@@ -138,7 +139,7 @@ void SkyShader::ViewLocs::set(const ::Shader &shader, const View &view) const {
     ::SetShaderValue(
         shader, cloudsOffset, &view.cloudsOffset, SHADER_UNIFORM_VEC2
     );
-    ::SetShaderValue(shader, time, &view.time, SHADER_UNIFORM_FLOAT);
+    ::SetShaderValue(shader, windOffset, &view.windOffset, SHADER_UNIFORM_VEC2);
 }
 
 raylib::RenderTexture SkyShader::loadSkyBuffer(int width, int height) {
@@ -186,9 +187,13 @@ void SkyShader::prepare(const DrawContext &ctx) {
         resizeSkyBuffers(width, height);
     }
 
+    double now = ::GetTime();
+    float dt = historyValid ? static_cast<float>(now - lastTime) : 0.0f;
+    lastTime = now;
+    windOffset -= ctx.arena.game.weather.wind * CLOUDS_SCALE * dt;
+
     float aspect = static_cast<float>(renderWidth) / renderHeight;
-    View view =
-        View::fromCamera(ctx.camera, aspect, static_cast<float>(::GetTime()));
+    View view = View::fromCamera(ctx.camera, aspect, windOffset);
     if (!historyValid) {
         historyView = view;
     }

@@ -27,17 +27,17 @@ class SkyShader {
         raylib::Vector3 forward, right, up;
         raylib::Vector2 tanHalfFov;
         raylib::Vector2 cloudsOffset;
-        float time;
+        raylib::Vector2 windOffset;
 
         static View fromCamera(
             const raylib::Camera3D &camera,
             float aspect,
-            float time
+            const raylib::Vector2 &windOffset
         );
     };
 
     struct ViewLocs {
-        int forward, right, up, tanHalfFov, cloudsOffset, time;
+        int forward, right, up, tanHalfFov, cloudsOffset, windOffset;
 
         static ViewLocs find(const ::Shader &shader, const std::string &prefix);
         void set(const ::Shader &shader, const View &view) const;
@@ -66,6 +66,8 @@ class SkyShader {
     int frame = 0;
     bool historyValid = false;
     View historyView{};
+    raylib::Vector2 windOffset{0.0f, 0.0f};
+    double lastTime = 0.0;
 
     static raylib::RenderTexture loadSkyBuffer(int width, int height);
     void resizeSkyBuffers(int width, int height);

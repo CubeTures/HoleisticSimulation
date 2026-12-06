@@ -11,8 +11,6 @@
 #define CLOUDS_CUMULUS_COVERAGE         1.0
 #define CLOUDS_CUMULUS_SIZE             1.0
 #define CLOUDS_CUMULUS_DETAIL_STRENGTH  1.0
-#define CLOUDS_CUMULUS_WIND_SPEED       25.0
-#define CLOUDS_CUMULUS_WIND_ANGLE       30.0
 #define CLOUDS_CUMULUS_PRIMARY_STEPS_H  40
 #define CLOUDS_CUMULUS_PRIMARY_STEPS_Z  24
 #define CLOUDS_CUMULUS_LIGHTING_STEPS   6
@@ -46,7 +44,7 @@ uniform sampler3D worleySwirley;
 uniform sampler2D cloudsNoise;
 uniform Weather weather;
 uniform vec2 cloudsOffset;
-uniform float time;
+uniform vec2 windOffset;
 
 const CloudsResult clouds_not_hit = CloudsResult(vec3(0.0), 1.0, 1e6);
 
@@ -129,15 +127,7 @@ void init_clouds(vec3 sun_dir) {
     clouds_params = params;
 }
 
-vec2 clouds_wind_offset(float t) {
-    const float wind_angle = CLOUDS_CUMULUS_WIND_ANGLE * DEG;
-    const vec2 wind_velocity
-        = CLOUDS_CUMULUS_WIND_SPEED * vec2(cos(wind_angle), sin(wind_angle));
-
-    return wind_velocity * t;
-}
-
-vec2 clouds_wind_offset() { return clouds_wind_offset(time); }
+vec2 clouds_wind_offset() { return windOffset; }
 
 vec3 clouds_local_position(vec3 pos) {
     return vec3(pos.x, pos.y - planet_radius, pos.z);

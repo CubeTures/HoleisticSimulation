@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cmath>
+
 #include "Color.hpp"
 #include "Vector3.hpp"
 #include <Camera3D.hpp>
@@ -46,7 +48,28 @@ inline Arena *initArena(Camera3D &camera) {
                         };
                     }));
 
-    // TODO magnus force
+    std::string wind = "wind";
+    arena->addForce(wind, FunctionalForce([arena](const State &s) {
+                        constexpr float AIR_DENSITY = 1.225f;
+                        constexpr float LIFT_COEFFICIENT = 0.15f;
+                        constexpr float DRAG_COEFFICIENT = 0.3f;
+
+                        float area = PI * s.scale * s.scale;
+                        raylib::Vector3 windEnv = arena->game.weather.wind3D();
+                        raylib::Vector3 rel = s.velocity - windEnv;
+                        float k = 0.5f * AIR_DENSITY * area;
+
+                        raylib::Vector3 wind =
+                            rel * (-k * DRAG_COEFFICIENT * rel.Length());
+                        raylib::Vector3 magnus =
+                            s.angular.CrossProduct(rel) *
+                            (k * LIFT_COEFFICIENT * s.scale);
+
+                        return ForceResult{
+                            wind + magnus,
+                            raylib::Vector3::Zero(),
+                        };
+                    }));
 
     std::string stroke = "stroke";
     arena->addForce(stroke, StrokeForce(arena->game.stroke));
@@ -55,7 +78,7 @@ inline Arena *initArena(Camera3D &camera) {
 
     state = State();
     state.scale = 1;
-    state.mass = 10;
+    state.mass = 1;
     state.restitution = 0.4;
     state.friction = 0.6;
     state.drag = 0.35;
@@ -67,7 +90,7 @@ inline Arena *initArena(Camera3D &camera) {
         state,
         SphereCollider{},
         MeshGraphics{ballMaterial},
-        {gravity, stroke},
+        {gravity, wind, stroke},
         ball
     );
 

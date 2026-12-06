@@ -3,14 +3,14 @@
 ## TODO
 
 - Wind effects
-- Grass & shaders
 - Holes & markers
 - Multiple clubs
 - Compass
 - Trees & Logs
 - Particles
+- More natural sand pits
+- Grass & shaders
 - Lakes & shaders
-- Sand pit
 - Ball trail
 
 ## AI Use

@@ -18,7 +18,7 @@ uniform vec3 historyCameraRight;
 uniform vec3 historyCameraUp;
 uniform vec2 historyCameraTanHalfFov;
 uniform vec2 historyCloudsOffset;
-uniform float historyTime;
+uniform vec2 historyWindOffset;
 
 out vec4 finalColor;
 
@@ -46,8 +46,8 @@ vec3 clouds_history_dir(
         return ray_dir;
     }
 
-    vec2 motion = (cloudsOffset + clouds_wind_offset(time))
-        - (historyCloudsOffset + clouds_wind_offset(historyTime));
+    vec2 motion
+        = (cloudsOffset + windOffset) - (historyCloudsOffset + historyWindOffset);
     vec3 hit = viewer_pos + ray_dir * apparent_distance;
     hit.xz += motion;
 
