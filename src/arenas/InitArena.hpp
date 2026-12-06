@@ -25,11 +25,18 @@ inline Arena *initArena(Camera3D &camera) {
     std::string ball = "/models/obj/ball.obj";
     arena->loadMeshAssets({cube, ball});
 
-    int golfBallNormal = arena->loadTexture("/textures/golfBall.png");
+    int ballNormal = arena->loadTexture("/textures/ball.png");
+    int sandDiffuse = arena->loadTexture("/textures/sand.png");
+    int fairwayDiffuse = arena->loadTexture("/textures/fairway.png");
+    int roughDiffuse = arena->loadTexture("/textures/fairway.png");
 
-    std::string terrain = "terrain";
-    TerrainGenerator terrainGenerator(100);
-    arena->addMeshAsset(terrain, terrainGenerator.view());
+    TerrainGenerator terrainGenerator(100, {-0.6f, 0.2f});
+    std::string sand = "sand";
+    arena->addMeshAsset(sand, terrainGenerator.view(0));
+    std::string fairway = "fairway";
+    arena->addMeshAsset(fairway, terrainGenerator.view(1));
+    std::string rough = "rough";
+    arena->addMeshAsset(rough, terrainGenerator.view(2));
 
     std::string gravity = "gravity";
     arena->addForce(gravity, FunctionalForce([](const State &s) {
@@ -45,31 +52,17 @@ inline Arena *initArena(Camera3D &camera) {
     arena->addForce(stroke, StrokeForce(arena->game.stroke));
 
     State state;
-    state.restitution = 0.1;
-    state.friction = 0.5;
-    state.position = raylib::Vector3(-1, 10, 0);
-    state.orientation = Mat3::fromQuaternion(QuaternionFromAxisAngle(
-        raylib::Vector3(1, 0, 1).Normalize(), 30 * DEG2RAD
-    ));
-    arena->addEntity(
-        state,
-        MeshCollider{},
-        MeshGraphics{
-            BlinnPhongShader::Material::fromColor(raylib::Color::Blue()),
-        },
-        {gravity},
-        cube
-    );
 
     state = State();
-    state.scale = 0.5;
+    state.scale = 1;
+    state.mass = 10;
     state.restitution = 0.4;
-    state.friction = 0.5;
-    state.drag = 0.05;
-    state.position = raylib::Vector3(1, 10, 0);
+    state.friction = 0.6;
+    state.drag = 0.35;
+    state.position = raylib::Vector3(1, 15, 0);
     BlinnPhongShader::Material ballMaterial =
         BlinnPhongShader::Material::fromColor(raylib::Color::RayWhite());
-    ballMaterial.normalMap = golfBallNormal;
+    ballMaterial.normalMap = ballNormal;
     int ballId = arena->addEntity(
         state,
         SphereCollider{},
@@ -80,18 +73,43 @@ inline Arena *initArena(Camera3D &camera) {
 
     state = State();
     state._static = true;
-    state.restitution = 0.1;
-    state.friction = 0.8;
-    state.drag = 0.075;
+    state.restitution = 0.05;
+    state.friction = 0.95;
+    state.drag = 0.875;
     state.mass = 100;
+    BlinnPhongShader::Material sandMaterial =
+        BlinnPhongShader::Material::fromColor(raylib::Color::White());
+    sandMaterial.diffuseMap = sandDiffuse;
     arena->addEntity(
-        state,
-        MeshCollider{},
-        MeshGraphics{
-            BlinnPhongShader::Material::fromColor(raylib::Color::DarkGreen()),
-        },
-        {},
-        terrain
+        state, MeshCollider{}, MeshGraphics{sandMaterial}, {}, sand
+    );
+
+    state = State();
+    state._static = true;
+    state.restitution = 0.2;
+    state.friction = 0.8;
+    state.drag = 0.275;
+    state.mass = 100;
+    BlinnPhongShader::Material fairwayMaterial =
+        BlinnPhongShader::Material::fromColor(raylib::Color::White());
+    fairwayMaterial.diffuseMap = fairwayDiffuse;
+    arena->addEntity(
+        state, MeshCollider{}, MeshGraphics{fairwayMaterial}, {}, fairway
+    );
+
+    state = State();
+    state._static = true;
+    state.restitution = 0.1;
+    state.friction = 0.9;
+    state.drag = 0.575;
+    state.mass = 100;
+    BlinnPhongShader::Material roughMaterial =
+        BlinnPhongShader::Material::fromColor(
+            raylib::Color::Gray(), 0.1f, 0.01f
+        );
+    roughMaterial.diffuseMap = roughDiffuse;
+    arena->addEntity(
+        state, MeshCollider{}, MeshGraphics{roughMaterial}, {}, rough
     );
 
     arena->addListener([&camera, ballId](const Arena &arena) {
@@ -119,22 +137,6 @@ inline Arena *initArena(Camera3D &camera) {
     //         BlinnPhongShader::Material::fromColor(raylib::Color::DarkGreen()),
     //     },
     //     {}
-    // );
-
-    // state = State();
-    // state._static = true;
-    // state.restitution = 0.1;
-    // state.scale = 5;
-    // state.mass = 1;
-    // state.position = raylib::Vector3(0, -5, 0);
-    // arena->addEntity(
-    //     state,
-    //     MeshCollider{},
-    //     MeshGraphics{
-    //         BlinnPhongShader::Material::fromColor(raylib::Color::Red()),
-    //     },
-    //     {},
-    //     cube
     // );
 
     return arena;

@@ -18,6 +18,7 @@ raylib::MeshUnmanaged MeshAsset::buildMesh(const MeshView &view) {
     mesh.vertexCount = view.triangles.size() * 3;
     mesh.vertices = (float *)MemAlloc(mesh.vertexCount * 3 * sizeof(float));
     mesh.normals = (float *)MemAlloc(mesh.vertexCount * 3 * sizeof(float));
+    mesh.texcoords = (float *)MemAlloc(mesh.vertexCount * 2 * sizeof(float));
 
     int v = 0;
     for (const TriangleIndex &tri : view.triangles) {
@@ -31,6 +32,8 @@ raylib::MeshUnmanaged MeshAsset::buildMesh(const MeshView &view) {
             mesh.normals[3 * v + 0] = n.x;
             mesh.normals[3 * v + 1] = n.y;
             mesh.normals[3 * v + 2] = n.z;
+            mesh.texcoords[2 * v + 0] = p.x * TEXCOORD_SCALE;
+            mesh.texcoords[2 * v + 1] = p.z * TEXCOORD_SCALE;
             v++;
         }
     }

@@ -15,6 +15,8 @@
 
 class MeshAsset {
   private:
+    static constexpr float TEXCOORD_SCALE = 0.1f;
+
     static raylib::MeshUnmanaged buildMesh(const MeshView &view);
     void loadModel();
     void buildTangents();
@@ -41,6 +43,7 @@ class MeshAsset {
     }
 
     MeshAsset(const MeshView &view) : model(buildMesh(view)) {
+        buildTangents();
         loadModel();
         setTraits();
         buildBVH();

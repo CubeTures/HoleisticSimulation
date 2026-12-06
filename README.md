@@ -2,7 +2,6 @@
 
 ## TODO
 
-- Procedural ground generation
 - Wind effects
 - Grass & shaders
 - Holes & markers
@@ -20,9 +19,9 @@
     - `shaders/`
 - `src/`
     - `assets/`
-    - `Texture3D.*`
+        - `Texture3D.{hpp,cpp}`
+    - `generators/`
+        - `TerrainGenerator.hpp`
+            - All the triangle cutting logic: `cut`, `split`, `edgeCut`, `emit`
     - `interface/`
-        - `GUI.hpp`
-        - `Bouncer.hpp`
-        - `StrokePicker.hpp`
     - `shaders/`

@@ -35,9 +35,9 @@ class StrokeForce {
         raylib::Vector3 r = (right * x + up * y - forward * depth) * s.scale;
 
         ForceResult result = {
-            // TODO change up based on club type
-            (forward + (up * 1.0f)) * 10 * stroke.strength * s.mass / h,
-            r.CrossProduct(forward) * 2 * stroke.strength / h,
+            // TODO change based on club type
+            (forward + (up * 1.0f)) * 40 * stroke.strength * s.mass / h,
+            r.CrossProduct(forward) * 50 * stroke.strength / h,
         };
 
         stroke.reset();

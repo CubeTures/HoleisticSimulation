@@ -6,6 +6,7 @@
 #include <Color.hpp>
 #include <Functions.hpp>
 #include <Window.hpp>
+#include <raylib.h>
 
 #include "arenas/InitArena.hpp"
 #include "interface/GUI.hpp"
