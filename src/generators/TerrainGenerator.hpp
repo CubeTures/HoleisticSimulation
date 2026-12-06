@@ -32,6 +32,10 @@ class TerrainGenerator {
             return positions[i];
         }
 
+        raylib::Vector3 at(int i, int j) const {
+            return positions[i * height + j];
+        }
+
         raylib::Vector3 &at(int i, int j) {
             return positions[i * height + j];
         }
@@ -191,12 +195,13 @@ class TerrainGenerator {
     };
 
     Grid grid;
+    int scale;
     std::vector<std::vector<TriangleIndex>> sectionTriangles;
     std::vector<float> sectionThresholds;
 
   public:
-    TerrainGenerator(int size, std::vector<float> sectionThresholds)
-        : grid(size, size), sectionThresholds(sectionThresholds) {
+    TerrainGenerator(int size, int scale, std::vector<float> sectionThresholds)
+        : grid(size, size), scale(scale), sectionThresholds(sectionThresholds) {
         FastNoiseLite noise;
         noise.SetSeed(SEED);
         noise.SetNoiseType(FastNoiseLite::NoiseType_OpenSimplex2);
@@ -218,7 +223,7 @@ class TerrainGenerator {
                 float sign = h > 0 ? 1 : -1;
                 h = sign * pow(abs(h) * 1.2, 3) * 5;
                 grid.at(i, j) = raylib::Vector3(
-                    (i - size / 2) * 12, h * 2, (j - size / 2) * 12
+                    (i - size / 2) * scale, h * 2, (j - size / 2) * scale
                 );
                 grid.layer(i, j) = sectionNoise.GetNoise((float)i, (float)j);
             }
@@ -228,10 +233,16 @@ class TerrainGenerator {
         grid.buildSections(sectionTriangles, sectionThresholds);
     }
 
-    const MeshView view(int pos) {
+    const MeshView view(int pos) const {
         return MeshView{
             grid.positions,
             sectionTriangles[pos],
         };
+    }
+
+    float heightAt(raylib::Vector3 p) const {
+        int i = (p.x / scale) + grid.width / 2;
+        int j = (p.z / scale) + grid.height / 2;
+        return grid.at(i, j).y;
     }
 };

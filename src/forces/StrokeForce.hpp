@@ -37,7 +37,7 @@ class StrokeForce {
         ForceResult result = {
             // TODO change based on club type
             (forward + (up * 1.0f)) * 40 * stroke.strength * s.mass / h,
-            r.CrossProduct(forward) * 100 * stroke.strength / h,
+            r.CrossProduct(forward) * 10 * stroke.strength / h,
         };
 
         stroke.reset();

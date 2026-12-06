@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -34,13 +35,14 @@ inline Arena *initArena(Camera3D &camera) {
     int roughDiffuse = arena->loadTexture("/textures/fairway.png");
     int trees = arena->loadTexture("/textures/trees.png");
 
-    TerrainGenerator terrainGenerator(100, {-0.6f, 0.2f});
+    TerrainGenerator *terrainGenerator =
+        new TerrainGenerator(100, 12, {-0.6f, 0.2f});
     std::string sand = "sand";
-    arena->addMeshAsset(sand, terrainGenerator.view(0));
+    arena->addMeshAsset(sand, terrainGenerator->view(0));
     std::string fairway = "fairway";
-    arena->addMeshAsset(fairway, terrainGenerator.view(1));
+    arena->addMeshAsset(fairway, terrainGenerator->view(1));
     std::string rough = "rough";
-    arena->addMeshAsset(rough, terrainGenerator.view(2));
+    arena->addMeshAsset(rough, terrainGenerator->view(2));
 
     std::string gravity = "gravity";
     arena->addForce(gravity, FunctionalForce([](const State &s) {
@@ -51,27 +53,33 @@ inline Arena *initArena(Camera3D &camera) {
                     }));
 
     std::string wind = "wind";
-    arena->addForce(wind, FunctionalForce([arena](const State &s) {
-                        constexpr float AIR_DENSITY = 1.225f;
-                        constexpr float LIFT_COEFFICIENT = 0.15f;
-                        constexpr float DRAG_COEFFICIENT = 0.3f;
+    arena->addForce(
+        wind, FunctionalForce([arena, terrainGenerator](const State &s) {
+            constexpr float AIR_DENSITY = 1.225f;
+            constexpr float DRAG_COEFFICIENT = 0.0003f;
+            constexpr float LIFT_COEFFICIENT = 0.0015f;
 
-                        float area = PI * s.scale * s.scale;
-                        raylib::Vector3 windEnv = arena->game.weather.wind3D();
-                        raylib::Vector3 rel = s.velocity - windEnv;
-                        float k = 0.5f * AIR_DENSITY * area;
+            float area = PI * s.scale * s.scale;
+            raylib::Vector3 windEnv = arena->game.weather.wind3D();
+            raylib::Vector3 rel = s.velocity - windEnv;
+            float k = 0.5f * AIR_DENSITY * area;
+            float ground = terrainGenerator->heightAt(s.position);
+            float height = (s.position.y - ground);
+            float t =
+                std::clamp((height - s.scale) / (10 - s.scale), 0.0f, 1.0f);
 
-                        raylib::Vector3 wind =
-                            rel * (-k * DRAG_COEFFICIENT * rel.Length());
-                        raylib::Vector3 magnus =
-                            s.angular.CrossProduct(rel) *
-                            (k * LIFT_COEFFICIENT * s.scale);
+            raylib::Vector3 wind = rel * (-k * DRAG_COEFFICIENT * rel.Length());
+            raylib::Vector3 magnus =
+                s.angular.CrossProduct(rel) * (k * LIFT_COEFFICIENT * s.scale);
+            raylib::Vector3 windAngular =
+                s.angular * (-k * DRAG_COEFFICIENT * s.angular.Length());
 
-                        return ForceResult{
-                            wind + magnus,
-                            raylib::Vector3::Zero(),
-                        };
-                    }));
+            return ForceResult{
+                (wind + magnus) * t,
+                windAngular * t,
+            };
+        })
+    );
 
     std::string stroke = "stroke";
     arena->addForce(stroke, StrokeForce(arena->game.stroke));
@@ -92,15 +100,15 @@ inline Arena *initArena(Camera3D &camera) {
         state,
         SphereCollider{},
         MeshGraphics{ballMaterial},
-        {gravity, stroke},
+        {gravity, wind, stroke},
         ball
     );
 
     state = State();
     state._static = true;
-    state.restitution = 0.05;
-    state.friction = 0.95;
-    state.drag = 0.875;
+    state.restitution = 0.005;
+    state.friction = 1.35;
+    state.drag = 1.575;
     state.mass = 100;
     BlinnPhongShader::Material sandMaterial =
         BlinnPhongShader::Material::fromColor(raylib::Color::White());
@@ -112,7 +120,7 @@ inline Arena *initArena(Camera3D &camera) {
     state = State();
     state._static = true;
     state.restitution = 0.2;
-    state.friction = 0.8;
+    state.friction = 0.5;
     state.drag = 0.275;
     state.mass = 100;
     BlinnPhongShader::Material fairwayMaterial =
@@ -124,9 +132,9 @@ inline Arena *initArena(Camera3D &camera) {
 
     state = State();
     state._static = true;
-    state.restitution = 0.1;
-    state.friction = 0.9;
-    state.drag = 0.575;
+    state.restitution = 0.01;
+    state.friction = 1.0;
+    state.drag = 1.0f;
     state.mass = 100;
     BlinnPhongShader::Material roughMaterial =
         BlinnPhongShader::Material::fromColor(
@@ -138,15 +146,15 @@ inline Arena *initArena(Camera3D &camera) {
     );
 
     for (const auto &[position, yaw] :
-         {std::pair<raylib::Vector3, float>{{0, 10, -600}, 0},
-          {{0, 10, 600}, 180},
-          {{-600, 10, 0}, 90},
-          {{600, 10, 0}, -90}}) {
+         {std::pair<raylib::Vector3, float>{{0, 20, -600}, 0},
+          {{0, 20, 600}, 180},
+          {{-600, 20, 0}, 90},
+          {{600, 20, 0}, -90}}) {
         state = State();
         state._static = true;
         state.restitution = 0.9;
         state.friction = 0;
-        state.drag = 0.075;
+        state.drag = 0;
         state.mass = 100;
         state.position = position;
         state.orientation = Mat3::fromQuaternion(QuaternionMultiply(
@@ -157,7 +165,7 @@ inline Arena *initArena(Camera3D &camera) {
             BlinnPhongShader::Material::fromColor(raylib::Color::White());
         treesMaterial.diffuseMap = trees;
         arena->addEntity(
-            state, PlaneCollider{}, PlaneGraphics{treesMaterial, {10, 1}}, {}
+            state, PlaneCollider{}, PlaneGraphics{treesMaterial, {5, 1}}, {}
         );
     }
 

@@ -2,10 +2,9 @@
 
 ## TODO
 
-- Wind effects
 - Holes & markers
 - Multiple clubs
-- Compass
+- Compass & vain
 - Trees & Logs
 - Particles
 - More natural sand pits

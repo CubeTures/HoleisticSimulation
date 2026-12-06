@@ -17,7 +17,7 @@ class PlaneGraphics : public BaseGraphics {
         rlPushMatrix();
         {
             rlMultMatrixf(MatrixToFloat(transform));
-            rlScalef(1200, 1, 30);
+            rlScalef(1200, 1, 60);
 
             rlSetTexture(diffuse.id);
             rlBegin(RL_QUADS);
