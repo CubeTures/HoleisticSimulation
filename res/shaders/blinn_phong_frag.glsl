@@ -1,7 +1,12 @@
 #version 330
 
+#include "include/math.glsl"
+#include "include/color.glsl"
+
 in vec3 fragPosition;
+in vec2 fragTexCoord;
 in vec3 fragNormal;
+in vec4 fragTangent;
 
 uniform vec3 viewPos;
 
@@ -9,8 +14,7 @@ uniform vec3 viewPos;
 #define LIGHT_DIRECTIONAL 0
 #define LIGHT_POINT       1
 
-#define PI     3.14159265
-#define RCP_PI 0.31830989
+#define GROUND_AMBIENT    0.4
 
 struct Light {
     int enabled;
@@ -26,11 +30,13 @@ uniform vec3 ka;
 uniform vec3 kd;
 uniform vec3 ks;
 uniform float s;
+uniform float exposure;
+
+uniform sampler2D texture0;
+uniform sampler2D texture2;
+uniform int useNormalMap;
 
 out vec4 finalColor;
-
-float sqr(float x) { return x * x; }
-float pow5(float x) { float x2 = x * x; return x2 * x2 * x; }
 
 float f0_to_ior(float f0) {
     float sqrt_f0 = sqrt(f0) * 0.99999;
@@ -84,7 +90,7 @@ vec3 diffuse_hammon(
         = 1.0 - (4.0 * sqrt(f0) + 5.0 * f0 * f0) * (1.0 / 9.0);
 
     float single_rough
-        = max(facing, 0.0) * (-0.2 * facing + 0.45) * (1.0 / NoH + 2.0);
+        = max0(facing) * (-0.2 * facing + 0.45) * (1.0 / NoH + 2.0);
     float single_smooth
         = (1.0 - fresnel_nl) * (1.0 - fresnel_nv) / energy_conservation_factor;
 
@@ -97,13 +103,23 @@ vec3 diffuse_hammon(
 void main()
 {
     vec3 n = normalize(fragNormal);
+    if (useNormalMap != 0) {
+        vec3 t = normalize(fragTangent.xyz - n * dot(n, fragTangent.xyz));
+        vec3 b = cross(n, t) * fragTangent.w;
+        vec3 m = texture(texture2, fragTexCoord).rgb * 2.0 - 1.0;
+        n = normalize(mat3(t, b, n) * m);
+    }
     vec3 e = normalize(viewPos - fragPosition);
+
+    vec3 albedo = srgb_to_linear(texture(texture0, fragTexCoord).rgb);
+    vec3 kaTex = ka * albedo;
+    vec3 kdTex = kd * albedo;
 
     float alpha_sq = 2.0 / (s + 2.0);
     float alpha = sqrt(alpha_sq);
     float f0 = clamp((ks.r + ks.g + ks.b) / 3.0, 0.0, 0.99);
 
-    vec3 color = ka;
+    vec3 color = kaTex * mix(GROUND_AMBIENT, 1.0, 0.5 + 0.5 * n.y);
 
     for (int i = 0; i < MAX_LIGHTS; i++) {
         if (lights[i].enabled == 0) continue;
@@ -124,7 +140,7 @@ void main()
         float LoV = dot(l, e);
         float LoH = clamp(dot(l, h), 0.0, 1.0);
 
-        vec3 cd = diffuse_hammon(kd, alpha, f0, NoL, NoV, NoH, LoV);
+        vec3 cd = diffuse_hammon(kdTex, alpha, f0, NoL, NoV, NoH, LoV);
 
         float d = distribution_ggx(NoH * NoH, alpha_sq);
         float v = v2_smith_ggx(max(NoL, 1e-2), NoV, alpha_sq);
@@ -133,5 +149,6 @@ void main()
         color += (cd + cs) * NoL * PI * lights[i].color.rgb;
     }
 
-    finalColor = vec4(color, 1.0);
+    color = tonemap_lottes(max(color * exposure, 0.0));
+    finalColor = vec4(linear_to_srgb(clamp01(color)), 1.0);
 }

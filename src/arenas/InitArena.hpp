@@ -18,12 +18,14 @@
 #include "shaders/BlinnPhongShader.hpp"
 #include "structures/State.hpp"
 
-Arena *init(Camera3D &camera) {
+inline Arena *initArena(Camera3D &camera) {
     Arena *arena = new Arena();
 
     std::string cube = "/models/obj/cube.obj";
     std::string ball = "/models/obj/ball.obj";
     arena->loadMeshAssets({cube, ball});
+
+    int golfBallNormal = arena->loadTexture("/textures/golfBall.png");
 
     std::string terrain = "terrain";
     TerrainGenerator terrainGenerator(100);
@@ -44,7 +46,7 @@ Arena *init(Camera3D &camera) {
 
     State state;
     state.restitution = 0.1;
-	state.friction = 0.5;
+    state.friction = 0.5;
     state.position = raylib::Vector3(-1, 10, 0);
     state.orientation = Mat3::fromQuaternion(QuaternionFromAxisAngle(
         raylib::Vector3(1, 0, 1).Normalize(), 30 * DEG2RAD
@@ -65,12 +67,13 @@ Arena *init(Camera3D &camera) {
     state.friction = 0.5;
     state.drag = 0.05;
     state.position = raylib::Vector3(1, 10, 0);
+    BlinnPhongShader::Material ballMaterial =
+        BlinnPhongShader::Material::fromColor(raylib::Color::RayWhite());
+    ballMaterial.normalMap = golfBallNormal;
     int ballId = arena->addEntity(
         state,
         SphereCollider{},
-        MeshGraphics{
-            BlinnPhongShader::Material::fromColor(raylib::Color::Blue()),
-        },
+        MeshGraphics{ballMaterial},
         {gravity, stroke},
         ball
     );

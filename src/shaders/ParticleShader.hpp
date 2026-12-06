@@ -16,6 +16,9 @@ class ParticleShader {
     ParticleShader() : shader(nullptr, RES_DIR "/shaders/particle_frag.glsl") {
     }
 
+    void prepare(const DrawContext &) const {
+    }
+
     void beginMode(const DrawContext &) const {
         ::BeginShaderMode(shader);
     }

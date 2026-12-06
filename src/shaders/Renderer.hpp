@@ -19,6 +19,11 @@ template <IShader... Ts> class Renderer {
     explicit Renderer(Ts... shaders) : shaders(std::move(shaders)...) {
     }
 
+    void prepare(const Arena &arena, const raylib::Camera3D &camera) {
+        DrawContext ctx{arena, camera};
+        std::apply([&](auto &...s) { (s.prepare(ctx), ...); }, shaders);
+    }
+
     void draw(const Arena &arena, const raylib::Camera3D &camera) const {
         DrawContext ctx{arena, camera};
         std::apply(

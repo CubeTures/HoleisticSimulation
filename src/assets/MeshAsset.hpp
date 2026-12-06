@@ -17,6 +17,7 @@ class MeshAsset {
   private:
     static raylib::MeshUnmanaged buildMesh(const MeshView &view);
     void loadModel();
+    void buildTangents();
     void setTraits();
     void buildBVH();
 
@@ -33,6 +34,7 @@ class MeshAsset {
     BVH bvh;
 
     MeshAsset(std::string filename) : model(RES_DIR + filename) {
+        buildTangents();
         loadModel();
         setTraits();
         buildBVH();

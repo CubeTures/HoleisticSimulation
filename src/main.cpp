@@ -7,9 +7,9 @@
 #include <Functions.hpp>
 #include <Window.hpp>
 
-#include "arenas/Init.hpp"
+#include "arenas/InitArena.hpp"
 #include "interface/GUI.hpp"
-#include "shaders/Renderer.hpp"
+#include "shaders/InitRenderer.hpp"
 #include "system/Clock.hpp"
 #include "system/Controller.hpp"
 
@@ -21,8 +21,8 @@ int main() {
     Controller controller(camera, 10);
     GUI gui;
 
-    Arena *arena = init(camera);
-    Renderer renderer(BlinnPhongShader{}, ParticleShader{});
+    Arena *arena = initArena(camera);
+    auto renderer = initRenderer();
     Clock clock(window, 60, 600);
 
     while (!window.ShouldClose()) {
@@ -41,10 +41,11 @@ int main() {
         if (clock.readyGraphics()) {
             gui.listen(clock.deltaGraphics(), arena->game, controller);
             controller.listen(clock.deltaGraphics());
-			arena->listen();
+            arena->listen();
 
             window.BeginDrawing();
             window.ClearBackground(raylib::Color::Black());
+            renderer.prepare(*arena, camera);
             camera.BeginMode();
 
             renderer.draw(*arena, camera);

@@ -8,6 +8,7 @@
 #include <variant>
 #include <vector>
 
+#include "Texture.hpp"
 #include "Vector3.hpp"
 #include "game/Game.hpp"
 #include <Camera3D.hpp>
@@ -43,6 +44,8 @@ struct Arena {
     std::vector<MeshAsset> assets;
     std::unordered_map<std::string, int> assetsMap;
 
+    std::vector<raylib::Texture> textures;
+
     std::vector<State> entities;
     std::vector<State> next;
 
@@ -76,6 +79,14 @@ struct Arena {
         for (std::string filename : filenames) {
             loadMeshAsset(filename);
         }
+    }
+
+    int loadTexture(std::string filename) {
+        raylib::Texture texture(RES_DIR + filename);
+        texture.GenMipmaps();
+        texture.SetFilter(TEXTURE_FILTER_TRILINEAR);
+        textures.push_back(std::move(texture));
+        return static_cast<int>(textures.size()) - 1;
     }
 
     void addForce(std::string name, Force force) {

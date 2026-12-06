@@ -39,6 +39,15 @@ raylib::MeshUnmanaged MeshAsset::buildMesh(const MeshView &view) {
     return mesh;
 }
 
+void MeshAsset::buildTangents() {
+    for (int i = 0; i < model.meshCount; i++) {
+        ::Mesh &m = model.meshes[i];
+        if (m.texcoords && m.normals && !m.tangents) {
+            ::GenMeshTangents(&m);
+        }
+    }
+}
+
 void MeshAsset::loadModel() {
     std::map<std::tuple<float, float, float>, int> seenVertices;
     std::set<std::array<int, 3>> seenTriangles;

@@ -65,7 +65,7 @@ class TerrainGenerator {
         for (int i = 0; i < grid.width; i++) {
             for (int j = 0; j < grid.height; j++) {
                 grid.at(i, j) = raylib::Vector3(
-                    i - size / 2, noise[i * grid.width + j] * 10, j - size / 2
+                    i - size / 2, noise[i * grid.width + j], j - size / 2
                 );
             }
         }

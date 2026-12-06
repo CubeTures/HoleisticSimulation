@@ -20,7 +20,7 @@ void BlinnPhongShader::draw(const DrawContext &ctx) const {
 
             const MeshAsset &asset = arena.assets.at(m.asset);
             setMaterial(*mat);
-            bind(asset.model);
+            bind(asset.model, *mat, arena.textures);
             g->draw(arena.entities[m.id], asset);
         } else if (const auto *g =
                        std::get_if<PlaneGraphics>(&arena.graphics[m.id])) {
