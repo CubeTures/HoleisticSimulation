@@ -38,7 +38,17 @@ void BlinnPhongShader::draw(const DrawContext &ctx) const {
             ::SetShaderValueMatrix(
                 shader, shader.locs[SHADER_LOC_MATRIX_NORMAL], identity
             );
-            g->draw(arena.entities[m.id]);
+            ::Texture2D diffuse{
+                rlGetTextureIdDefault(),
+                1,
+                1,
+                1,
+                PIXELFORMAT_UNCOMPRESSED_R8G8B8A8
+            };
+            if (mat->diffuseMap >= 0) {
+                diffuse = arena.textures[mat->diffuseMap];
+            }
+            g->draw(arena.entities[m.id], diffuse);
             ::EndShaderMode();
         }
     }

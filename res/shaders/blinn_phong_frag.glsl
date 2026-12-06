@@ -111,7 +111,11 @@ void main()
     }
     vec3 e = normalize(viewPos - fragPosition);
 
-    vec3 albedo = srgb_to_linear(texture(texture0, fragTexCoord).rgb);
+    vec4 diffuseSample = texture(texture0, fragTexCoord);
+    if (diffuseSample.a < 0.5) {
+        discard;
+    }
+    vec3 albedo = srgb_to_linear(diffuseSample.rgb);
     vec3 kaTex = ka * albedo;
     vec3 kdTex = kd * albedo;
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cmath>
+#include <utility>
 
 #include "Color.hpp"
 #include "Vector3.hpp"
@@ -31,6 +32,7 @@ inline Arena *initArena(Camera3D &camera) {
     int sandDiffuse = arena->loadTexture("/textures/sand.png");
     int fairwayDiffuse = arena->loadTexture("/textures/fairway.png");
     int roughDiffuse = arena->loadTexture("/textures/fairway.png");
+    int trees = arena->loadTexture("/textures/trees.png");
 
     TerrainGenerator terrainGenerator(100, {-0.6f, 0.2f});
     std::string sand = "sand";
@@ -90,7 +92,7 @@ inline Arena *initArena(Camera3D &camera) {
         state,
         SphereCollider{},
         MeshGraphics{ballMaterial},
-        {gravity, wind, stroke},
+        {gravity, stroke},
         ball
     );
 
@@ -135,6 +137,30 @@ inline Arena *initArena(Camera3D &camera) {
         state, MeshCollider{}, MeshGraphics{roughMaterial}, {}, rough
     );
 
+    for (const auto &[position, yaw] :
+         {std::pair<raylib::Vector3, float>{{0, 10, -600}, 0},
+          {{0, 10, 600}, 180},
+          {{-600, 10, 0}, 90},
+          {{600, 10, 0}, -90}}) {
+        state = State();
+        state._static = true;
+        state.restitution = 0.9;
+        state.friction = 0;
+        state.drag = 0.075;
+        state.mass = 100;
+        state.position = position;
+        state.orientation = Mat3::fromQuaternion(QuaternionMultiply(
+            QuaternionFromAxisAngle({0, 1, 0}, yaw * DEG2RAD),
+            QuaternionFromAxisAngle({1, 0, 0}, 90 * DEG2RAD)
+        ));
+        BlinnPhongShader::Material treesMaterial =
+            BlinnPhongShader::Material::fromColor(raylib::Color::White());
+        treesMaterial.diffuseMap = trees;
+        arena->addEntity(
+            state, PlaneCollider{}, PlaneGraphics{treesMaterial, {10, 1}}, {}
+        );
+    }
+
     arena->addListener([&camera, ballId](const Arena &arena) {
         raylib::Vector3 pos = arena.entities[ballId].position;
         raylib::Vector3 cPos = camera.position;
@@ -145,22 +171,6 @@ inline Arena *initArena(Camera3D &camera) {
         camera.position = cPos;
         camera.target = pos;
     });
-
-    // state = State();
-    // state._static = true;
-    // state.restitution = 0.1;
-    // state.friction = 0.8;
-    // state.drag = 0.075;
-    // state.mass = 100;
-    // state.position = raylib::Vector3(0, -5, 0);
-    // arena->addEntity(
-    //     state,
-    //     PlaneCollider{},
-    //     PlaneGraphics{
-    //         BlinnPhongShader::Material::fromColor(raylib::Color::DarkGreen()),
-    //     },
-    //     {}
-    // );
 
     return arena;
 }
