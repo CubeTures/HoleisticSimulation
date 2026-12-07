@@ -2,13 +2,13 @@
 
 ## TODO
 
-- Multiple clubs
 - Holes & markers
-- Compass & vain
+- Stats
+    - Yards, curve, arc height, speed
 - Trees & Logs
 - Particles
+- Flag?
 - More natural sand pits
-- Grass & shaders
 - Lakes & shaders
 - Ball trail
 

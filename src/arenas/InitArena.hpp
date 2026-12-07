@@ -22,8 +22,8 @@
 #include "shaders/BlinnPhongShader.hpp"
 #include "structures/State.hpp"
 
-inline Arena *initArena(Camera3D &camera) {
-    Arena *arena = new Arena();
+inline Arena *initArena(raylib::Camera3D &camera) {
+    Arena *arena = new Arena(camera);
 
     std::string cube = "/models/obj/cube.obj";
     std::string ball = "/models/obj/ball.obj";
@@ -147,9 +147,9 @@ inline Arena *initArena(Camera3D &camera) {
 
     for (const auto &[position, yaw] :
          {std::pair<raylib::Vector3, float>{{0, 20, -600}, 0},
-          {{0, 20, 600}, 180},
+          {{0, 20, 588}, 180},
           {{-600, 20, 0}, 90},
-          {{600, 20, 0}, -90}}) {
+          {{588, 20, 0}, -90}}) {
         state = State();
         state._static = true;
         state.restitution = 0.9;

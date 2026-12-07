@@ -39,6 +39,7 @@ struct Arena {
 
   public:
     Game game;
+    const raylib::Camera3D &camera;
 
     std::vector<Mapping> _map;
     std::vector<MeshAsset> assets;
@@ -62,6 +63,9 @@ struct Arena {
     using Candidate = std::pair<int, int>;
     std::vector<Candidate> candidates;
     std::vector<Contact> contacts;
+
+    Arena(const raylib::Camera3D &camera) : camera(camera) {
+    }
 
     void addMeshAsset(std::string name, const MeshView &view) {
         int index = static_cast<int>(assets.size());

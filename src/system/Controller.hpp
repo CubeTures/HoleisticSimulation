@@ -36,6 +36,10 @@ class Controller {
         }
     }
 
+    void setEnabled(bool enabled) {
+        this->enabled = enabled;
+    }
+
     void toggle() {
         enabled = !enabled;
     }

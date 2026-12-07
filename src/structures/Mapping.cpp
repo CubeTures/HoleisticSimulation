@@ -25,7 +25,9 @@ void Mapping::stepVelocity(const Arena &arena, State &next, double dt) const {
         auto [f, t] = std::visit(
             overloaded{
                 [&](const FunctionalForce &f) { return f.at(next); },
-                [&](const StrokeForce &f) { return f.at(next, h); },
+                [&](const StrokeForce &f) {
+                    return f.at(next, arena.camera, h);
+                },
                 [&](const FlockForce &f) { return f.at(arena, next); },
             },
             arena.forces[i]
@@ -68,8 +70,9 @@ void Mapping::updateMoment(const Arena &arena, State &next) const {
     std::visit(
         overloaded{
             [&](const SphereCollider &) {
-                next.moment = Mat3::identity() * 0.4f * next.mass * next.scale * next.scale;
-				next.momentInv = next.moment.inverse();
+                next.moment = Mat3::identity() * 0.4f * next.mass * next.scale *
+                              next.scale;
+                next.momentInv = next.moment.inverse();
             },
             [&](const MeshCollider &) {
                 const MeshAsset &a = arena.assets.at(asset);

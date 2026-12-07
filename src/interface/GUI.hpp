@@ -273,8 +273,8 @@ class GUI {
     static constexpr float GAUGE_INSET = 65.0f;
 
     GUI()
-        : sideView("/textures/ball-2d.png", {325.5f, 325.0f}, 256.0f),
-          topView("/textures/ball-2d-over.png", {182.0f, 179.5f}, 169.0f),
+        : sideView("/textures/ball-2d.png", {128.0f, 128.0f}, 101.5f),
+          topView("/textures/ball-2d-over.png", {128.0f, 128.0f}, 101.5f),
           layout(computeLayout()) {
         clubs.emplace_back(Stroke::DRIVER, "Driver", "/textures/Driver.png");
         clubs.emplace_back(Stroke::IRON, "Iron", "/textures/Iron.png");
@@ -288,8 +288,21 @@ class GUI {
 
     void listen(double dt, Game &game, Controller &controller) {
         if (IsKeyPressed(KEY_TAB)) {
-            controller.toggle();
-            enabled = !enabled;
+            if (picker.done()) {
+                game.stroke.set(
+                    getClub().type,
+                    picker.getVertical(),
+                    picker.getHorizontal(),
+                    picker.getTheta(),
+                    picker.getFill()
+                );
+                picker.reset();
+                controller.setEnabled(true);
+                enabled = false;
+            } else {
+                controller.toggle();
+                enabled = !enabled;
+            }
         }
 
         if (!enabled) {
@@ -298,17 +311,6 @@ class GUI {
 
         handleKeys();
         picker.update(dt);
-        if (picker.done()) {
-            game.stroke.set(
-                getClub().type,
-                picker.getVertical(),
-                picker.getHorizontal(),
-                picker.getTheta(),
-                picker.getFill()
-            );
-            picker.reset();
-            enabled = false;
-        }
     }
 
     void draw(const Game &game) {
