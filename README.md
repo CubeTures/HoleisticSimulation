@@ -2,7 +2,6 @@
 
 ## TODO
 
-- Holes & markers
 - Stats
     - Yards, curve, arc height, speed
 - Trees & Logs

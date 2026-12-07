@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <utility>
 
 #include "Color.hpp"
@@ -19,6 +20,7 @@
 #include "forces/StrokeForce.hpp"
 #include "generators/TerrainGenerator.hpp"
 #include "graphics/MeshGraphics.hpp"
+#include "graphics/SphereGraphics.hpp"
 #include "shaders/BlinnPhongShader.hpp"
 #include "structures/State.hpp"
 
@@ -26,14 +28,18 @@ inline Arena *initArena(raylib::Camera3D &camera) {
     Arena *arena = new Arena(camera);
 
     std::string cube = "/models/obj/cube.obj";
+    std::string sphere = "/models/obj/sphere.obj";
     std::string ball = "/models/obj/ball.obj";
-    arena->loadMeshAssets({cube, ball});
+    std::string flag = "/models/obj/flag.obj";
+    std::string arrow = "/models/gltf/arrow/arrow.gltf";
+    arena->loadMeshAssets({cube, sphere, ball, flag, arrow});
 
     int ballNormal = arena->loadTexture("/textures/ball.png");
     int sandDiffuse = arena->loadTexture("/textures/sand.png");
     int fairwayDiffuse = arena->loadTexture("/textures/fairway.png");
     int roughDiffuse = arena->loadTexture("/textures/fairway.png");
     int trees = arena->loadTexture("/textures/trees.png");
+    int flagDiffuse = arena->loadTexture("/textures/flag.png");
 
     TerrainGenerator *terrainGenerator =
         new TerrainGenerator(100, 12, {-0.6f, 0.2f});
@@ -145,6 +151,45 @@ inline Arena *initArena(raylib::Camera3D &camera) {
         state, MeshCollider{}, MeshGraphics{roughMaterial}, {}, rough
     );
 
+    state = State();
+    state._active = false;
+    state._static = true;
+    state.scale = 12;
+    state.restitution = 0.1;
+    state.mass = 100;
+    BlinnPhongShader::Material flagMaterial =
+        BlinnPhongShader::Material::fromColor(raylib::Color::White());
+    flagMaterial.diffuseMap = flagDiffuse;
+    int flagId = arena->addEntity(
+        state, MeshCollider{}, MeshGraphics{flagMaterial}, {}, flag
+    );
+
+    state = State();
+    state._static = true;
+    state.scale = 6;
+    int holeId = arena->addEntity(
+        state,
+        NoneCollider{},
+        MeshGraphics{
+            BlinnPhongShader::Material::fromColor(raylib::Color::Black())
+        },
+        {},
+        sphere
+    );
+
+    state = State();
+    state._static = true;
+    state.scale = 30;
+    state.mass = 100;
+    int arrowId = arena->addEntity(
+        state,
+        NoneCollider{},
+        MeshGraphics{BlinnPhongShader::Material::fromColor(raylib::Color::Red())
+        },
+        {},
+        arrow
+    );
+
     for (const auto &[position, yaw] :
          {std::pair<raylib::Vector3, float>{{0, 20, -600}, 0},
           {{0, 20, 588}, 180},
@@ -169,15 +214,55 @@ inline Arena *initArena(raylib::Camera3D &camera) {
         );
     }
 
-    arena->addListener([&camera, ballId](const Arena &arena) {
-        raylib::Vector3 pos = arena.entities[ballId].position;
-        raylib::Vector3 cPos = camera.position;
-        raylib::Vector3 cTarget = camera.target;
+    arena->addListener([arena,
+                        &camera,
+                        terrainGenerator,
+                        ballId,
+                        flagId,
+                        holeId,
+                        arrowId](const Arena &) {
+        const State &ball = arena->entities[ballId];
 
-        raylib::Vector3 diff = pos - cTarget;
-        cPos += diff;
-        camera.position = cPos;
-        camera.target = pos;
+        // camera follows ball
+        {
+            raylib::Vector3 pos = ball.position;
+            raylib::Vector3 cPos = camera.position;
+            raylib::Vector3 cTarget = camera.target;
+
+            raylib::Vector3 diff = pos - cTarget;
+            cPos += diff;
+            camera.position = cPos;
+            camera.target = pos;
+        }
+
+        // flag post
+        {
+
+            State &flag = arena->entities[flagId];
+            State &hole = arena->entities[holeId];
+            State &arrow = arena->entities[arrowId];
+
+            if (!flag._active) {
+                flag._active = true;
+                flag.position = terrainGenerator->newFlagPosition();
+                hole.position = flag.position;
+            }
+
+            if (ball.position.Distance(hole.position) <=
+                ball.scale + hole.scale) {
+                flag.position = terrainGenerator->newFlagPosition();
+                hole.position = flag.position;
+                // TODO celebrate
+            }
+
+            float t = GetTime();
+            float cs = std::cos(t);
+            float sn = std::sin(t);
+
+            arrow.position = flag.position;
+            arrow.position.y += 120 + sn * 10;
+            arrow.orientation = Mat3(cs, 0, sn, 0, 1, 0, -sn, 0, cs);
+        }
     });
 
     return arena;

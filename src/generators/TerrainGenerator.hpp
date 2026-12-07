@@ -3,7 +3,9 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <random>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 #include "Vector3.hpp"
@@ -199,9 +201,12 @@ class TerrainGenerator {
     std::vector<std::vector<TriangleIndex>> sectionTriangles;
     std::vector<float> sectionThresholds;
 
+    std::mt19937 gen;
+
   public:
     TerrainGenerator(int size, int scale, std::vector<float> sectionThresholds)
-        : grid(size, size), scale(scale), sectionThresholds(sectionThresholds) {
+        : grid(size, size), scale(scale), sectionThresholds(sectionThresholds),
+          gen(std::random_device()()) {
         FastNoiseLite noise;
         noise.SetSeed(SEED);
         noise.SetNoiseType(FastNoiseLite::NoiseType_OpenSimplex2);
@@ -244,5 +249,23 @@ class TerrainGenerator {
         int i = (p.x / scale) + grid.width / 2;
         int j = (p.z / scale) + grid.height / 2;
         return grid.at(i, j).y;
+    }
+
+    raylib::Vector3 newFlagPosition() {
+        std::vector<std::pair<int, int>> possible;
+
+        for (int i = 1; i < grid.width - 1; i++) {
+            for (int j = 0; j < grid.height - 1; j++) {
+                float l = grid.layer(i, j);
+                if (l > sectionThresholds[0] && l < sectionThresholds[1]) {
+                    possible.push_back({i, j});
+                }
+            }
+        }
+
+        std::uniform_int_distribution<size_t> dist(0, possible.size());
+        size_t index = dist(gen);
+        auto [i, j] = possible[index];
+        return grid.at(i, j);
     }
 };
