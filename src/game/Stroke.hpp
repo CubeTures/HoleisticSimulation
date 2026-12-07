@@ -2,10 +2,26 @@
 
 struct Stroke {
   public:
+    enum Club {
+        DRIVER,
+        IRON,
+        WEDGE,
+        PUTTER,
+        NONE
+    };
+
+    Club club;
     float vertical, horizontal, angle, strength;
     bool ready;
 
-    void set(float vertical, float horizontal, float angle, float strength) {
+    void set(
+        Club club,
+        float vertical,
+        float horizontal,
+        float angle,
+        float strength
+    ) {
+        this->club = club;
         this->vertical = vertical;
         this->horizontal = horizontal;
         this->angle = angle;
@@ -14,6 +30,7 @@ struct Stroke {
     }
 
     void reset() {
+        this->club = NONE;
         this->vertical = 0;
         this->horizontal = 0;
         this->angle = 0;

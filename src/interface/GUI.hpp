@@ -1,123 +1,97 @@
 #pragma once
 
 #include <cmath>
+#include <vector>
 
-#include "Color.hpp"
 #include "Constants.hpp"
+#include "Rectangle.hpp"
 #include "Vector2.hpp"
 #include "game/Game.hpp"
-#include "interface/StrokePicker.hpp"
 #include <raylib.h>
 
+#include "interface/BallSprite.hpp"
+#include "interface/Club.hpp"
+#include "interface/StrokePicker.hpp"
+#include "interface/Widgets.hpp"
 #include "system/Controller.hpp"
 
 class GUI {
   private:
+    struct Layout {
+        raylib::Rectangle panel;
+        raylib::Rectangle previousClub;
+        raylib::Rectangle power;
+        raylib::Rectangle nextClub;
+        raylib::Rectangle verticalSpin;
+        raylib::Rectangle horizontalSpin;
+        raylib::Rectangle angle;
+        float ballRadius;
+    };
+
     bool enabled = false;
     StrokePicker picker;
+    std::vector<Club> clubs;
+    int clubIndex = 0;
+    BallSprite sideView;
+    BallSprite topView;
+    Layout layout;
 
-    raylib::Color backgroundColor = raylib::Color::White().Fade(0.75f);
-    raylib::Color turfColor = raylib::Color::DarkGreen();
-    raylib::Color ballColor = raylib::Color::RayWhite();
-    raylib::Color labelColor = raylib::Color::RayWhite();
-    raylib::Color pointColor = raylib::Color::Red();
-    raylib::Color barColor = raylib::Color::White();
+    static Layout computeLayout() {
+        float x = PADDING_X;
+        float y = PADDING_Y;
+        float width = WINDOW_WIDTH - PADDING_X * 2;
+        float height = WINDOW_HEIGHT - PADDING_Y * 2;
 
-    void drawBox(int x, int y, int width, int height, const char *label) {
-        turfColor.DrawRectangle(x, y, width, height);
-        int labelWidth = ::MeasureText(label, LABEL_FONT_SIZE);
-        ::DrawText(
-            label,
-            x + width - labelWidth - LABEL_MARGIN,
-            y + height - LABEL_FONT_SIZE - LABEL_MARGIN,
-            LABEL_FONT_SIZE,
-            labelColor
-        );
+        float size = std::floor(height / 2);
+        float gap = std::floor((width - 3 * size) / 4);
+        float topY = y + gap;
+        float bottomY = y + height - gap - size;
+        float topHeight = bottomY - gap - topY;
+
+        auto square = [&](int column) {
+            return raylib::Rectangle(
+                x + gap + column * (size + gap), bottomY, size, size
+            );
+        };
+
+        return {
+            {x, y, width, height},
+            {x + gap, topY, gap, topHeight},
+            {x + gap * 3, topY, width - gap * 6, topHeight},
+            {x + width - gap * 2, topY, gap, topHeight},
+            square(0),
+            square(1),
+            square(2),
+            size / 3,
+        };
     }
 
-    void drawReadout(int x, int y, int height, float value, int decimals = 2) {
-        ::DrawText(
-            ::TextFormat("%.*f", decimals, value),
-            x + LABEL_MARGIN,
-            y + height - LABEL_FONT_SIZE - LABEL_MARGIN,
-            LABEL_FONT_SIZE,
-            labelColor
-        );
+    static raylib::Vector2 centerOf(raylib::Rectangle rect) {
+        return {rect.x + rect.width / 2, rect.y + rect.height / 2};
     }
 
-    // direction: -1 points left, 1 points right
-    void drawArrow(int centerX, int centerY, int length, int direction) {
-        float half = length / 2.0f;
-        float tipX = centerX + direction * half;
-        float baseX = centerX - direction * half;
-
-        raylib::Vector2 tip = {tipX, (float)centerY};
-        raylib::Vector2 upper = {baseX, centerY - half};
-        raylib::Vector2 lower = {baseX, centerY + half};
-        // raylib only draws counter-clockwise triangles
-        if (direction < 0) {
-            ::DrawTriangle(tip, lower, upper, labelColor);
-        } else {
-            ::DrawTriangle(tip, upper, lower, labelColor);
-        }
+    static float chordHalfLength(float offset) {
+        return std::sqrt(std::fmax(0.0f, 1 - offset * offset));
     }
 
-    void drawPowerBar(int x, int y, int width, int height) {
-        int barX = x + POWER_BAR_INSET;
-        int barWidth = width - POWER_BAR_INSET * 2;
-        int barHeight = height / 3;
-        int barY = y + (height - barHeight) / 2;
-        barColor.DrawRectangle(barX, barY, barWidth, barHeight);
-        pointColor.DrawRectangle(
-            barX, barY, barWidth * picker.getFill(), barHeight
-        );
+    raylib::Vector2 toScreen(raylib::Vector2 center, raylib::Vector2 point)
+        const {
+        return {
+            center.x + point.x * layout.ballRadius,
+            center.y - point.y * layout.ballRadius
+        };
     }
 
-    void drawPoint(
-        raylib::Vector2 center,
-        float ballRadius,
-        raylib::Vector2 point
-    ) {
-        ::DrawCircleV(
-            {center.x + point.x * ballRadius, center.y - point.y * ballRadius},
-            picker.getPointRadius() * ballRadius,
-            pointColor
-        );
+    void selectPreviousClub() {
+        int count = static_cast<int>(clubs.size());
+        clubIndex = (clubIndex + count - 1) % count;
     }
 
-    void drawSpinner(raylib::Vector2 center, float ballRadius) {
-        // raylib angles run clockwise on screen, theta counter-clockwise
-        float angle = -picker.getTheta() * RAD2DEG;
-        float halfWidth = SPINNER_WIDTH * picker.getSizeScale() / 2;
-        ::DrawCircleSector(
-            center,
-            ballRadius * SPINNER_OVERSHOOT,
-            angle - halfWidth,
-            angle + halfWidth,
-            0,
-            pointColor
-        );
+    void selectNextClub() {
+        clubIndex = (clubIndex + 1) % static_cast<int>(clubs.size());
     }
 
-  public:
-    static constexpr int SQUARE_COUNT = 3;
-    static constexpr const char *SQUARE_LABELS[SQUARE_COUNT] = {"A", "S", "D"};
-    static constexpr int LABEL_FONT_SIZE = 20;
-    static constexpr int LABEL_MARGIN = 8;
-    static constexpr float SPINNER_OVERSHOOT = 1.15f;
-    static constexpr float SPINNER_WIDTH = 20.0f; // degrees
-    static constexpr int POWER_BAR_INSET = 65;
-
-    void listen(double dt, Game &game, Controller &controller) {
-        if (IsKeyPressed(KEY_TAB)) {
-            controller.toggle();
-            enabled = !enabled;
-        }
-
-        if (!enabled) {
-            return;
-        }
-
+    void handleKeys() {
         if (IsKeyPressed(KEY_A)) {
             picker.stopVertical();
         }
@@ -130,10 +104,203 @@ class GUI {
         if (IsKeyPressed(KEY_W)) {
             picker.stopPower();
         }
+        if (IsKeyPressed(KEY_Q)) {
+            selectPreviousClub();
+        }
+        if (IsKeyPressed(KEY_E)) {
+            selectNextClub();
+        }
+    }
 
+    void drawMarker(raylib::Vector2 center, raylib::Vector2 point, bool locked)
+        const {
+        raylib::Vector2 position = toScreen(center, point);
+        float radius = picker.getPointRadius() * layout.ballRadius;
+        ::DrawCircleV(position, radius, locked ? Theme::LOCKED : Theme::MARKER);
+    }
+
+    void drawHorizontalGuide(raylib::Vector2 center, float offset) const {
+        float y = toScreen(center, {0, offset}).y;
+        float half = chordHalfLength(offset) * layout.ballRadius;
+        ::DrawLineEx(
+            {center.x - half, y},
+            {center.x + half, y},
+            Theme::LINE_THICKNESS,
+            Theme::GUIDE
+        );
+    }
+
+    void drawVerticalGuide(raylib::Vector2 center, float offset) const {
+        float x = toScreen(center, {offset, 0}).x;
+        float half = chordHalfLength(offset) * layout.ballRadius;
+        ::DrawLineEx(
+            {x, center.y - half},
+            {x, center.y + half},
+            Theme::LINE_THICKNESS,
+            Theme::GUIDE
+        );
+    }
+
+    void drawSpinner(raylib::Vector2 center) const {
+        // raylib angles run clockwise on screen, theta counter-clockwise
+        float angle = -picker.getTheta() * RAD2DEG;
+        float halfWidth = SPINNER_WIDTH * picker.getSizeScale() / 2;
+        float start = angle - halfWidth;
+        float end = angle + halfWidth;
+        float inner = layout.ballRadius * SPINNER_INNER;
+        float outer = layout.ballRadius * SPINNER_OUTER;
+        raylib::Color color =
+            picker.isSpinLocked() ? Theme::LOCKED : Theme::MARKER;
+
+        ::DrawRing(center, inner, outer, 0, 360, RING_SEGMENTS, Theme::TRACK);
+        ::DrawCircleSector(
+            center, layout.ballRadius, start, end, 0, color.Fade(WEDGE_OPACITY)
+        );
+        ::DrawRing(center, inner, outer, start, end, 0, color);
+    }
+
+    void drawGauge(raylib::Rectangle box) const {
+        const raylib::Texture &gauge = clubs[clubIndex].gauge;
+        float maxWidth = box.width - GAUGE_INSET * 2;
+        float maxHeight = box.height - Theme::MARGIN * 2;
+        float scale =
+            std::fmin(maxWidth / gauge.width, maxHeight / gauge.height);
+        float width = gauge.width * scale;
+        float height = gauge.height * scale;
+        float x = box.x + (box.width - width) / 2;
+        float y = box.y + (box.height - height) / 2;
+        float fill = picker.getFill();
+
+        ::DrawTexturePro(
+            gauge,
+            {0, 0, (float)gauge.width, (float)gauge.height},
+            {x, y, width, height},
+            {0, 0},
+            0,
+            Theme::GAUGE_EMPTY
+        );
+        ::DrawTexturePro(
+            gauge,
+            {0, 0, gauge.width * fill, (float)gauge.height},
+            {x, y, width * fill, height},
+            {0, 0},
+            0,
+            picker.isPowerLocked() ? Theme::LOCKED : Theme::GAUGE_FILLED
+        );
+        float edgeX = x + width * fill;
+        ::DrawLineEx(
+            {edgeX, y},
+            {edgeX, y + height},
+            Theme::LINE_THICKNESS,
+            Theme::MARKER
+        );
+    }
+
+    void drawClubButton(
+        raylib::Rectangle box,
+        const char *key,
+        int direction,
+        KeyboardKey keyCode
+    ) const {
+        bool pressed = IsKeyDown(keyCode);
+        Widgets::drawBox(box);
+        Widgets::drawKey(Widgets::keyBottomCenter(box), key, pressed);
+        raylib::Vector2 arrowCenter = {
+            box.x + box.width / 2,
+            box.y + (box.height - Theme::KEY_SIZE - Theme::MARGIN) / 2
+        };
+        Widgets::drawArrow(arrowCenter, box.width / 2, direction, pressed);
+    }
+
+    void drawPowerBox(raylib::Rectangle box) const {
+        bool locked = picker.isPowerLocked();
+        Widgets::drawBox(box);
+        Widgets::drawKey(Widgets::keyCorner(box), "W", locked);
+        drawGauge(box);
+        Widgets::drawTitle(box, clubs[clubIndex].name.c_str());
+        int percent = (int)std::round(picker.getFill() * 100);
+        Widgets::drawReadout(box, ::TextFormat("%d%%", percent));
+    }
+
+    void drawVerticalSpinBox(raylib::Rectangle box) const {
+        bool locked = picker.isVerticalLocked();
+        raylib::Vector2 center = centerOf(box);
+        raylib::Vector2 point = {
+            picker.getLockedPoint().x, picker.getVertical()
+        };
+        Widgets::drawBox(box);
+        Widgets::drawKey(Widgets::keyCorner(box), "A", locked);
+        sideView.draw(center, layout.ballRadius);
+        drawHorizontalGuide(center, point.y);
+        drawMarker(center, point, locked);
+        Widgets::drawTitle(box, "Vertical Spin");
+        Widgets::drawReadout(box, ::TextFormat("%+.2f", point.y));
+    }
+
+    void drawHorizontalSpinBox(raylib::Rectangle box) const {
+        bool locked = picker.isHorizontalLocked();
+        raylib::Vector2 center = centerOf(box);
+        raylib::Vector2 point = {
+            picker.getHorizontal(), picker.getLockedPoint().y
+        };
+        Widgets::drawBox(box);
+        Widgets::drawKey(Widgets::keyCorner(box), "S", locked);
+        sideView.draw(center, layout.ballRadius);
+        drawVerticalGuide(center, point.x);
+        drawMarker(center, point, locked);
+        Widgets::drawTitle(box, "Horizontal Spin");
+        Widgets::drawReadout(box, ::TextFormat("%+.2f", point.x));
+    }
+
+    void drawAngleBox(raylib::Rectangle box) const {
+        bool locked = picker.isSpinLocked();
+        raylib::Vector2 center = centerOf(box);
+        int degrees = (int)std::floor(picker.getTheta() * RAD2DEG);
+        Widgets::drawBox(box);
+        Widgets::drawKey(Widgets::keyCorner(box), "D", locked);
+        topView.draw(center, layout.ballRadius);
+        drawSpinner(center);
+        Widgets::drawTitle(box, "Angle");
+        Widgets::drawReadout(box, ::TextFormat("%d deg", degrees));
+    }
+
+  public:
+    static constexpr float SPINNER_WIDTH = 20.0f; // degrees
+    static constexpr float SPINNER_INNER = 1.05f;
+    static constexpr float SPINNER_OUTER = 1.15f;
+    static constexpr int RING_SEGMENTS = 64;
+    static constexpr float WEDGE_OPACITY = 0.35f;
+    static constexpr float GAUGE_INSET = 65.0f;
+
+    GUI()
+        : sideView("/textures/ball-2d.png", {325.5f, 325.0f}, 256.0f),
+          topView("/textures/ball-2d-over.png", {182.0f, 179.5f}, 169.0f),
+          layout(computeLayout()) {
+        clubs.emplace_back(Stroke::DRIVER, "Driver", "/textures/Driver.png");
+        clubs.emplace_back(Stroke::IRON, "Iron", "/textures/Iron.png");
+        clubs.emplace_back(Stroke::WEDGE, "Wedge", "/textures/Wedge.png");
+        clubs.emplace_back(Stroke::PUTTER, "Putter", "/textures/Putter.png");
+    }
+
+    const Club &getClub() const {
+        return clubs[clubIndex];
+    }
+
+    void listen(double dt, Game &game, Controller &controller) {
+        if (IsKeyPressed(KEY_TAB)) {
+            controller.toggle();
+            enabled = !enabled;
+        }
+
+        if (!enabled) {
+            return;
+        }
+
+        handleKeys();
         picker.update(dt);
         if (picker.done()) {
             game.stroke.set(
+                getClub().type,
                 picker.getVertical(),
                 picker.getHorizontal(),
                 picker.getTheta(),
@@ -149,63 +316,12 @@ class GUI {
             return;
         }
 
-        int posX = PADDING_X;
-        int posY = PADDING_Y;
-        int width = WINDOW_WIDTH - PADDING_X * 2;
-        int height = WINDOW_HEIGHT - PADDING_Y * 2;
-
-        backgroundColor.DrawRectangle(posX, posY, width, height);
-
-        int size = height / 2;
-        int gap = (width - SQUARE_COUNT * size) / (SQUARE_COUNT + 1);
-        int topY = posY + gap;
-        int squareY = posY + height - gap - size;
-        int topHeight = squareY - gap - topY;
-
-        int powerX = posX + gap * 3;
-        int powerWidth = width - gap * 6;
-        drawBox(posX + gap, topY, gap, topHeight, "Q");
-        drawBox(powerX, topY, powerWidth, topHeight, "W");
-        drawBox(width + posX - gap * 2, topY, gap, topHeight, "E");
-
-        int arrowY = topY + topHeight / 2;
-        int arrowLength = gap * 2 / 3;
-        drawArrow(posX + gap + gap / 2, arrowY, arrowLength, -1);
-        drawArrow(width + posX - gap * 2 + gap / 2, arrowY, arrowLength, 1);
-
-        drawPowerBar(powerX, topY, powerWidth, topHeight);
-        drawReadout(powerX, topY, topHeight, picker.getFill());
-
-        raylib::Vector2 point = picker.getLockedPoint();
-        float ballRadius = size / 3.0f;
-        for (int i = 0; i < SQUARE_COUNT; i++) {
-            int squareX = posX + gap + i * (size + gap);
-            raylib::Vector2 center = {
-                squareX + size / 2.0f, squareY + size / 2.0f
-            };
-            drawBox(squareX, squareY, size, size, SQUARE_LABELS[i]);
-            ::DrawCircleV(center, ballRadius, ballColor);
-
-            switch (i) {
-            case 0: {
-                float y = picker.getVertical();
-                drawPoint(center, ballRadius, {point.x, y});
-                drawReadout(squareX, squareY, size, y);
-                break;
-            }
-            case 1: {
-                float x = picker.getHorizontal();
-                drawPoint(center, ballRadius, {x, point.y});
-                drawReadout(squareX, squareY, size, x);
-                break;
-            }
-            case 2: {
-                float degrees = std::floor(picker.getTheta() * RAD2DEG);
-                drawSpinner(center, ballRadius);
-                drawReadout(squareX, squareY, size, degrees, 0);
-                break;
-            }
-            }
-        }
+        Widgets::drawPanel(layout.panel);
+        drawClubButton(layout.previousClub, "Q", -1, KEY_Q);
+        drawPowerBox(layout.power);
+        drawClubButton(layout.nextClub, "E", 1, KEY_E);
+        drawVerticalSpinBox(layout.verticalSpin);
+        drawHorizontalSpinBox(layout.horizontalSpin);
+        drawAngleBox(layout.angle);
     }
 };

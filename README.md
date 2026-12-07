@@ -2,8 +2,8 @@
 
 ## TODO
 
-- Holes & markers
 - Multiple clubs
+- Holes & markers
 - Compass & vain
 - Trees & Logs
 - Particles

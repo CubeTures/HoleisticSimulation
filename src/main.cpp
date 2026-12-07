@@ -53,6 +53,7 @@ int main() {
 
             camera.EndMode();
             gui.draw(arena->game);
+			::DrawFPS(10, 10);
             window.EndDrawing();
             clock.resetGraphics();
         }

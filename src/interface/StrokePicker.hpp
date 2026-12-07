@@ -3,9 +3,10 @@
 #include <algorithm>
 #include <cmath>
 
-#include "interface/Bouncer.hpp"
 #include <Vector2.hpp>
 #include <raylib.h>
+
+#include "interface/Bouncer.hpp"
 
 class StrokePicker {
   private:
@@ -104,9 +105,25 @@ class StrokePicker {
         return POINT_RADIUS * getSizeScale();
     }
 
+    bool isVerticalLocked() const {
+        return !vertical.isMoving();
+    }
+
+    bool isHorizontalLocked() const {
+        return !horizontal.isMoving();
+    }
+
+    bool isSpinLocked() const {
+        return !spinning;
+    }
+
+    bool isPowerLocked() const {
+        return !power.isMoving();
+    }
+
     bool done() const {
-        return !vertical.isMoving() && !horizontal.isMoving() && !spinning &&
-               !power.isMoving();
+        return isVerticalLocked() && isHorizontalLocked() && isSpinLocked() &&
+               isPowerLocked();
     }
 
     void reset() {
