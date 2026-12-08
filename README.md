@@ -2,10 +2,8 @@
 
 ## TODO
 
-- Stats
-    - Yards, curve, arc height, speed
-- Trees & Logs
 - Particles
+- Shadows
 - Flag?
 - More natural sand pits
 - Lakes & shaders

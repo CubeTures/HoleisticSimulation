@@ -20,8 +20,8 @@
 #include "forces/StrokeForce.hpp"
 #include "generators/TerrainGenerator.hpp"
 #include "graphics/MeshGraphics.hpp"
-#include "graphics/SphereGraphics.hpp"
 #include "shaders/BlinnPhongShader.hpp"
+#include "structures/Mat3.hpp"
 #include "structures/State.hpp"
 
 inline Arena *initArena(raylib::Camera3D &camera) {
@@ -31,14 +31,16 @@ inline Arena *initArena(raylib::Camera3D &camera) {
     std::string sphere = "/models/obj/sphere.obj";
     std::string ball = "/models/obj/ball.obj";
     std::string flag = "/models/obj/flag.obj";
-    std::string arrow = "/models/gltf/arrow/arrow.gltf";
-    arena->loadMeshAssets({cube, sphere, ball, flag, arrow});
+    std::string arrow = "/models/gltf/arrow/scene.gltf";
+    std::string tree = "/models/gltf/tree/scene.gltf";
+    arena->loadMeshAssets({cube, sphere, ball, flag, arrow, tree});
 
     int ballNormal = arena->loadTexture("/textures/ball.png");
     int sandDiffuse = arena->loadTexture("/textures/sand.png");
     int fairwayDiffuse = arena->loadTexture("/textures/fairway.png");
     int roughDiffuse = arena->loadTexture("/textures/fairway.png");
-    int trees = arena->loadTexture("/textures/trees.png");
+    int treesDiffuse = arena->loadTexture("/textures/trees.png");
+    int treeDiffuse = arena->loadTexture("/models/gltf/tree/textures/base.png");
     int flagDiffuse = arena->loadTexture("/textures/flag.png");
 
     TerrainGenerator *terrainGenerator =
@@ -151,6 +153,31 @@ inline Arena *initArena(raylib::Camera3D &camera) {
         state, MeshCollider{}, MeshGraphics{roughMaterial}, {}, rough
     );
 
+    constexpr float rot = 2 * PI;
+    std::uniform_real_distribution<float> dist(0, 1);
+    std::mt19937 &gen = terrainGenerator->gen;
+    for (raylib::Vector3 pos : terrainGenerator->newTreePositions()) {
+        float theta = dist(gen) * rot;
+        float cs = std::cos(theta);
+        float sn = std::sin(theta);
+
+        state = State();
+        state._static = true;
+        state.scale = 4 + (dist(gen) - 0.5f) * 2;
+        state.restitution = 0.1;
+        state.mass = 100;
+        state.position = pos;
+        state.orientation = Mat3(cs, 0, sn, 0, 1, 0, -sn, 0, cs);
+        BlinnPhongShader::Material treeMaterial =
+            BlinnPhongShader::Material::fromColor(raylib::Color::White().Lerp(
+                raylib::Color::RayWhite(), dist(gen)
+            ), 0.15, 0.001, 2);
+        treeMaterial.diffuseMap = treeDiffuse;
+        arena->addEntity(
+            state, MeshCollider{}, MeshGraphics{treeMaterial}, {}, tree
+        );
+    }
+
     state = State();
     state._active = false;
     state._static = true;
@@ -170,9 +197,8 @@ inline Arena *initArena(raylib::Camera3D &camera) {
     int holeId = arena->addEntity(
         state,
         NoneCollider{},
-        MeshGraphics{
-            BlinnPhongShader::Material::fromColor(raylib::Color::Black())
-        },
+        MeshGraphics{BlinnPhongShader::Material::fromColor(raylib::Color::Black(
+        ))},
         {},
         sphere
     );
@@ -208,7 +234,7 @@ inline Arena *initArena(raylib::Camera3D &camera) {
         ));
         BlinnPhongShader::Material treesMaterial =
             BlinnPhongShader::Material::fromColor(raylib::Color::White());
-        treesMaterial.diffuseMap = trees;
+        treesMaterial.diffuseMap = treesDiffuse;
         arena->addEntity(
             state, PlaneCollider{}, PlaneGraphics{treesMaterial, {5, 1}}, {}
         );

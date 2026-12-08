@@ -201,9 +201,9 @@ class TerrainGenerator {
     std::vector<std::vector<TriangleIndex>> sectionTriangles;
     std::vector<float> sectionThresholds;
 
+  public:
     std::mt19937 gen;
 
-  public:
     TerrainGenerator(int size, int scale, std::vector<float> sectionThresholds)
         : grid(size, size), scale(scale), sectionThresholds(sectionThresholds),
           gen(std::random_device()()) {
@@ -251,6 +251,24 @@ class TerrainGenerator {
         return grid.at(i, j).y;
     }
 
+    float surfaceHeight(raylib::Vector3 p) const {
+        float x = p.x / scale + grid.width / 2;
+        float z = p.z / scale + grid.height / 2;
+        int i = std::clamp(static_cast<int>(std::floor(x)), 0, grid.width - 2);
+        int j = std::clamp(static_cast<int>(std::floor(z)), 0, grid.height - 2);
+        float u = x - i, v = z - j;
+
+        float a = grid.at(i, j).y;
+        float b = grid.at(i, j + 1).y;
+        float c = grid.at(i + 1, j).y;
+        float d = grid.at(i + 1, j + 1).y;
+
+        if (u + v <= 1) {
+            return a + (c - a) * u + (b - a) * v;
+        }
+        return d + (b - d) * (1 - u) + (c - d) * (1 - v);
+    }
+
     raylib::Vector3 newFlagPosition() {
         std::vector<std::pair<int, int>> possible;
 
@@ -267,5 +285,37 @@ class TerrainGenerator {
         size_t index = dist(gen);
         auto [i, j] = possible[index];
         return grid.at(i, j);
+    }
+
+    std::vector<raylib::Vector3> newTreePositions() {
+        std::vector<std::pair<int, int>> possible;
+
+        for (int i = 1; i < grid.width - 1; i++) {
+            for (int j = 0; j < grid.height - 1; j++) {
+                float l = grid.layer(i, j);
+                if (l > sectionThresholds[1]) {
+                    possible.push_back({i, j});
+                }
+            }
+        }
+
+        std::vector<raylib::Vector3> trees;
+        std::uniform_real_distribution<float> dist(0, 1);
+        for (auto [i, j] : possible) {
+            float prob = dist(gen);
+            if (prob > .25) {
+                continue;
+            }
+
+            float x = (dist(gen) - 0.5f) * scale;
+            float z = (dist(gen) - 0.5f) * scale;
+            raylib::Vector3 pos = grid.at(i, j);
+            pos.x += x;
+            pos.z += z;
+            pos.y = surfaceHeight(pos) - 0.5f - dist(gen) * 0.5;
+            trees.push_back(pos);
+        }
+
+        return trees;
     }
 };
