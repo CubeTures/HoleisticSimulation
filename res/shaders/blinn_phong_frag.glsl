@@ -2,6 +2,7 @@
 
 #include "include/math.glsl"
 #include "include/color.glsl"
+#include "include/shadow.glsl"
 
 in vec3 fragPosition;
 in vec2 fragTexCoord;
@@ -13,6 +14,7 @@ uniform vec3 viewPos;
 #define MAX_LIGHTS        4
 #define LIGHT_DIRECTIONAL 0
 #define LIGHT_POINT       1
+#define SHADOW_LIGHT      0
 
 #define GROUND_AMBIENT    0.4
 
@@ -144,13 +146,19 @@ void main()
         float LoV = dot(l, e);
         float LoH = clamp(dot(l, h), 0.0, 1.0);
 
+        float visibility = 1.0;
+        if (i == SHADOW_LIGHT) {
+            visibility = shadow_visibility(fragPosition, normalize(fragNormal), l);
+            if (visibility <= 0.0) continue;
+        }
+
         vec3 cd = diffuse_hammon(kdTex, alpha, f0, NoL, NoV, NoH, LoV);
 
         float d = distribution_ggx(NoH * NoH, alpha_sq);
         float v = v2_smith_ggx(max(NoL, 1e-2), NoV, alpha_sq);
         vec3 cs = min(d * v * fresnel_schlick(LoH, ks), vec3(4.0));
 
-        color += (cd + cs) * NoL * PI * lights[i].color.rgb;
+        color += (cd + cs) * NoL * PI * visibility * lights[i].color.rgb;
     }
 
     color = tonemap_lottes(max(color * exposure, 0.0));

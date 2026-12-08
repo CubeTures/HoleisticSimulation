@@ -13,6 +13,7 @@
 #include <rlgl.h>
 
 #include "shaders/ShaderSource.hpp"
+#include "shaders/ShadowShader.hpp"
 #include "structures/DrawContext.hpp"
 
 class BlinnPhongShader {
@@ -38,6 +39,7 @@ class BlinnPhongShader {
 
     std::array<LightLocs, MAX_LIGHTS> lightLocs;
     int viewPosLoc, exposureLoc, kaLoc, kdLoc, ksLoc, sLoc, useNormalMapLoc;
+    int shadowMapLoc, lightVPLoc;
 
     static float srgbToLinear(unsigned char v) {
         float x = v / 255.0f;
@@ -72,7 +74,20 @@ class BlinnPhongShader {
         }
     };
 
+    static ::Texture2D diffuseTexture(
+        const Material &mat,
+        const std::vector<raylib::Texture> &textures
+    ) {
+        if (mat.diffuseMap >= 0) {
+            return textures[mat.diffuseMap];
+        }
+        return ::Texture2D{
+            rlGetTextureIdDefault(), 1, 1, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8
+        };
+    }
+
     raylib::Shader shader;
+    ShadowShader shadow;
     std::array<Light, MAX_LIGHTS> lights;
     float exposure = 1.0f;
 
@@ -88,6 +103,8 @@ class BlinnPhongShader {
         ksLoc = ::GetShaderLocation(shader, "ks");
         sLoc = ::GetShaderLocation(shader, "s");
         useNormalMapLoc = ::GetShaderLocation(shader, "useNormalMap");
+        shadowMapLoc = ::GetShaderLocation(shader, "shadowMap");
+        lightVPLoc = ::GetShaderLocation(shader, "lightVP");
 
         lights[0] = Light{
             true,
@@ -155,12 +172,7 @@ class BlinnPhongShader {
         const Material &mat,
         const std::vector<raylib::Texture> &textures
     ) const {
-        ::Texture2D diffuse{
-            rlGetTextureIdDefault(), 1, 1, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8
-        };
-        if (mat.diffuseMap >= 0) {
-            diffuse = textures[mat.diffuseMap];
-        }
+        ::Texture2D diffuse = diffuseTexture(mat, textures);
 
         ::Texture2D normal{};
         if (mat.normalMap >= 0) {
@@ -174,17 +186,20 @@ class BlinnPhongShader {
         }
     }
 
-    void prepare(const DrawContext &) const {
+    void prepare(const DrawContext &ctx) {
+        shadow.prepare(ctx, lights[0].position - lights[0].target);
     }
 
     void beginMode(const DrawContext &ctx) const {
         setView(ctx.camera.position);
         setExposure();
         setLights();
+        shadow.bind(shader, shadowMapLoc, lightVPLoc);
     }
 
     void draw(const DrawContext &ctx) const;
 
     void endMode() const {
+        ShadowShader::unbind();
     }
 };
