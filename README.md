@@ -1,14 +1,5 @@
 # Hole-istic Simulation
 
-## TODO
-
-- Particles
-- Shadows
-- Flag?
-- More natural sand pits
-- Lakes & shaders
-- Ball trail
-
 ## AI Use
 
 - `res/`
