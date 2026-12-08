@@ -24,6 +24,7 @@
 #include "colliders/SphereSphere.hpp"
 #include "forces/Force.hpp"
 #include "generators/Generator.hpp"
+#include "generators/ParticleGenerator.hpp"
 #include "graphics/Graphics.hpp"
 #include "structures/Contact.hpp"
 #include "structures/Mapping.hpp"
@@ -58,7 +59,8 @@ struct Arena {
     std::vector<Generator> generators;
 
     using Listener = std::function<void(const Arena &)>;
-    std::vector<Listener> listeners;
+    std::vector<Listener> physicsListeners;
+    std::vector<Listener> graphicsListeners;
 
     using Candidate = std::pair<int, int>;
     std::vector<Candidate> candidates;
@@ -131,13 +133,55 @@ struct Arena {
         return id;
     }
 
-    void addListener(Listener listener) {
-        listeners.push_back(listener);
+    void editEntity(
+        State state,
+        Collider collider,
+        Graphics graphic,
+        std::vector<std::string> forces,
+        int id
+    ) {
+        entities[id] = state;
+        next[id] = state;
+        colliders[id] = collider;
+        graphics[id] = graphic;
+
+        std::vector<int> forceIds;
+        for (std::string f : forces) {
+            forceIds.push_back(forcesMap.at(f));
+        }
+
+        _map[id] = Mapping{
+            id,
+            -1,
+            forceIds,
+        };
     }
 
-    void listen() {
-        for (const auto l : listeners) {
+    void addPhysicsListener(Listener listener) {
+        physicsListeners.push_back(listener);
+    }
+
+    void addGraphicsListener(Listener listener) {
+        graphicsListeners.push_back(listener);
+    }
+
+    void listenPhysics() {
+        for (const auto l : physicsListeners) {
             l(*this);
+        }
+    }
+
+    void listenGraphics() {
+        for (const auto l : graphicsListeners) {
+            l(*this);
+        }
+    }
+
+    void generate(double dt) {
+        for (Generator &g : generators) {
+            std::visit(
+                overloaded{[&](ParticleGenerator &g) { g.step(*this, dt); }}, g
+            );
         }
     }
 
@@ -170,6 +214,8 @@ struct Arena {
                 if (i == j || !sj._active) {
                     continue;
                 } else if (i > j && !sj._static) {
+                    continue;
+                } else if (!(si.mask & sj.layer) || !(sj.mask & si.layer)) {
                     continue;
                 }
 

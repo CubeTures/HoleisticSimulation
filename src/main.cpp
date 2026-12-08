@@ -30,19 +30,21 @@ int main() {
         clock.startLoop();
 
         if (clock.readyPhysics()) {
+            arena->generate(clock.deltaPhysics());
             arena->stepVelocity(clock.deltaPhysics());
             arena->updateCandidates();
             arena->updateContacts();
             arena->resolveContacts(clock.deltaPhysics());
             arena->stepPositions(clock.deltaPhysics());
             std::swap(arena->entities, arena->next);
+            arena->listenPhysics();
             clock.resetPhysics();
         }
 
         if (clock.readyGraphics()) {
             gui.listen(clock.deltaGraphics(), arena->game, controller);
             controller.listen(clock.deltaGraphics());
-            arena->listen();
+            arena->listenGraphics();
 
             window.BeginDrawing();
             window.ClearBackground(raylib::Color::Black());
@@ -53,7 +55,7 @@ int main() {
 
             camera.EndMode();
             gui.draw(arena->game);
-			::DrawFPS(10, 10);
+            ::DrawFPS(10, 10);
             window.EndDrawing();
             clock.resetGraphics();
         }

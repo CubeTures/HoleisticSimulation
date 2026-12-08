@@ -10,6 +10,7 @@
 
 #include "Vector3.hpp"
 #include "lib/FastNoiseLite.h"
+#include "lib/Random.hpp"
 
 #include "structures/MeshView.hpp"
 #include "structures/TriangleIndex.hpp"
@@ -202,11 +203,8 @@ class TerrainGenerator {
     std::vector<float> sectionThresholds;
 
   public:
-    std::mt19937 gen;
-
     TerrainGenerator(int size, int scale, std::vector<float> sectionThresholds)
-        : grid(size, size), scale(scale), sectionThresholds(sectionThresholds),
-          gen(std::random_device()()) {
+        : grid(size, size), scale(scale), sectionThresholds(sectionThresholds) {
         FastNoiseLite noise;
         noise.SetSeed(SEED);
         noise.SetNoiseType(FastNoiseLite::NoiseType_OpenSimplex2);
@@ -282,7 +280,7 @@ class TerrainGenerator {
         }
 
         std::uniform_int_distribution<size_t> dist(0, possible.size());
-        size_t index = dist(gen);
+        size_t index = dist(Random::gen());
         auto [i, j] = possible[index];
         return grid.at(i, j);
     }
@@ -302,17 +300,17 @@ class TerrainGenerator {
         std::vector<raylib::Vector3> trees;
         std::uniform_real_distribution<float> dist(0, 1);
         for (auto [i, j] : possible) {
-            float prob = dist(gen);
+            float prob = dist(Random::gen());
             if (prob > .25) {
                 continue;
             }
 
-            float x = (dist(gen) - 0.5f) * scale;
-            float z = (dist(gen) - 0.5f) * scale;
+            float x = (dist(Random::gen()) - 0.5f) * scale;
+            float z = (dist(Random::gen()) - 0.5f) * scale;
             raylib::Vector3 pos = grid.at(i, j);
             pos.x += x;
             pos.z += z;
-            pos.y = surfaceHeight(pos) - 0.5f - dist(gen) * 0.5;
+            pos.y = surfaceHeight(pos) - 0.5f - dist(Random::gen()) * 0.5;
             trees.push_back(pos);
         }
 

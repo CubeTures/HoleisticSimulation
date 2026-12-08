@@ -4,9 +4,11 @@
 #include <cmath>
 #include <cstdio>
 #include <utility>
+#include <variant>
 
 #include "Color.hpp"
 #include "Vector3.hpp"
+#include "lib/Random.hpp"
 #include <Camera3D.hpp>
 #include <Functions.hpp>
 #include <Window.hpp>
@@ -18,9 +20,11 @@
 #include "forces/ForceResult.hpp"
 #include "forces/FunctionalForce.hpp"
 #include "forces/StrokeForce.hpp"
+#include "generators/ParticleGenerator.hpp"
 #include "generators/TerrainGenerator.hpp"
 #include "graphics/MeshGraphics.hpp"
 #include "shaders/BlinnPhongShader.hpp"
+#include "structures/Contact.hpp"
 #include "structures/Mat3.hpp"
 #include "structures/State.hpp"
 
@@ -101,6 +105,7 @@ inline Arena *initArena(raylib::Camera3D &camera) {
     state.friction = 0.6;
     state.drag = 0.35;
     state.position = raylib::Vector3(1, 15, 0);
+    state.layer = Layer::Ball;
     BlinnPhongShader::Material ballMaterial =
         BlinnPhongShader::Material::fromColor(raylib::Color::RayWhite());
     ballMaterial.normalMap = ballNormal;
@@ -121,7 +126,7 @@ inline Arena *initArena(raylib::Camera3D &camera) {
     BlinnPhongShader::Material sandMaterial =
         BlinnPhongShader::Material::fromColor(raylib::Color::White());
     sandMaterial.diffuseMap = sandDiffuse;
-    arena->addEntity(
+    int sandId = arena->addEntity(
         state, MeshCollider{}, MeshGraphics{sandMaterial}, {}, sand
     );
 
@@ -134,7 +139,7 @@ inline Arena *initArena(raylib::Camera3D &camera) {
     BlinnPhongShader::Material fairwayMaterial =
         BlinnPhongShader::Material::fromColor(raylib::Color::White());
     fairwayMaterial.diffuseMap = fairwayDiffuse;
-    arena->addEntity(
+    int fairwayId = arena->addEntity(
         state, MeshCollider{}, MeshGraphics{fairwayMaterial}, {}, fairway
     );
 
@@ -149,29 +154,33 @@ inline Arena *initArena(raylib::Camera3D &camera) {
             raylib::Color::Gray(), 0.1f, 0.01f
         );
     roughMaterial.diffuseMap = roughDiffuse;
-    arena->addEntity(
+    int roughId = arena->addEntity(
         state, MeshCollider{}, MeshGraphics{roughMaterial}, {}, rough
     );
 
     constexpr float rot = 2 * PI;
     std::uniform_real_distribution<float> dist(0, 1);
-    std::mt19937 &gen = terrainGenerator->gen;
     for (raylib::Vector3 pos : terrainGenerator->newTreePositions()) {
-        float theta = dist(gen) * rot;
+        float theta = dist(Random::gen()) * rot;
         float cs = std::cos(theta);
         float sn = std::sin(theta);
 
         state = State();
         state._static = true;
-        state.scale = 4 + (dist(gen) - 0.5f) * 2;
+        state.scale = 4 + (dist(Random::gen()) - 0.5f) * 2;
         state.restitution = 0.1;
         state.mass = 100;
         state.position = pos;
         state.orientation = Mat3(cs, 0, sn, 0, 1, 0, -sn, 0, cs);
         BlinnPhongShader::Material treeMaterial =
-            BlinnPhongShader::Material::fromColor(raylib::Color::White().Lerp(
-                raylib::Color::RayWhite(), dist(gen)
-            ), 0.15, 0.001, 2);
+            BlinnPhongShader::Material::fromColor(
+                raylib::Color::White().Lerp(
+                    raylib::Color::RayWhite(), dist(Random::gen())
+                ),
+                0.15,
+                0.001,
+                2
+            );
         treeMaterial.diffuseMap = treeDiffuse;
         arena->addEntity(
             state, MeshCollider{}, MeshGraphics{treeMaterial}, {}, tree
@@ -240,26 +249,43 @@ inline Arena *initArena(raylib::Camera3D &camera) {
         );
     }
 
-    arena->addListener([arena,
-                        &camera,
-                        terrainGenerator,
-                        ballId,
-                        flagId,
-                        holeId,
-                        arrowId](const Arena &) {
+    ParticleGenerator groundParticles(
+        *arena,
+        ParticleGenerator::Options{
+            ParticleGenerator::BURST, 40, 2, 2, {5, 1}, true
+        },
+        {gravity}
+    );
+    int groundParticlesId = arena->generators.size();
+    arena->generators.push_back(std::move(groundParticles));
+
+    ParticleGenerator goalParticles(
+        *arena,
+        ParticleGenerator::Options{
+            ParticleGenerator::BURST, 50, 2, 6, {5, 10}, false
+        },
+        {gravity}
+    );
+    int goalParticlesId = arena->generators.size();
+    arena->generators.push_back(std::move(goalParticles));
+
+    arena->addPhysicsListener([arena,
+                               &camera,
+                               terrainGenerator,
+                               ballId,
+                               sandId,
+                               fairwayId,
+                               roughId,
+                               flagId,
+                               holeId,
+                               arrowId,
+                               groundParticlesId,
+                               goalParticlesId](const Arena &) {
         const State &ball = arena->entities[ballId];
-
-        // camera follows ball
-        {
-            raylib::Vector3 pos = ball.position;
-            raylib::Vector3 cPos = camera.position;
-            raylib::Vector3 cTarget = camera.target;
-
-            raylib::Vector3 diff = pos - cTarget;
-            cPos += diff;
-            camera.position = cPos;
-            camera.target = pos;
-        }
+        Generator &groundGen = arena->generators[groundParticlesId];
+        auto *groundParticles = std::get_if<ParticleGenerator>(&groundGen);
+        Generator &goalGen = arena->generators[goalParticlesId];
+        auto *goalParticles = std::get_if<ParticleGenerator>(&goalGen);
 
         // flag post
         {
@@ -276,9 +302,16 @@ inline Arena *initArena(raylib::Camera3D &camera) {
 
             if (ball.position.Distance(hole.position) <=
                 ball.scale + hole.scale) {
+                if (goalParticles) {
+                    goalParticles->burst(
+                        *arena,
+                        arena->entities[holeId].position + 0.25f,
+                        std::nullopt
+                    );
+                }
+
                 flag.position = terrainGenerator->newFlagPosition();
                 hole.position = flag.position;
-                // TODO celebrate
             }
 
             float t = GetTime();
@@ -288,6 +321,58 @@ inline Arena *initArena(raylib::Camera3D &camera) {
             arrow.position = flag.position;
             arrow.position.y += 120 + sn * 10;
             arrow.orientation = Mat3(cs, 0, sn, 0, 1, 0, -sn, 0, cs);
+        }
+
+        // particles
+        if (groundParticles) {
+            const std::vector<std::pair<int, raylib::Color>> options = {
+                {fairwayId, raylib::Color::Lime()},
+                {roughId, raylib::Color::DarkGreen()}
+            };
+
+            for (const Contact &c : arena->contacts) {
+                if (c.i != ballId) {
+                    continue;
+                }
+
+                for (const auto [j, color] : options) {
+                    if (c.i == ballId && c.j == j) {
+                        raylib::Vector3 proj =
+                            ball.velocity.Project({0, -1, 0});
+                        if (proj.Length() > 1) {
+                            raylib::Vector3 pos = ball.position;
+                            pos.y -= ball.scale - 0.25f;
+                            groundParticles->burst(*arena, pos, color);
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    arena->addGraphicsListener([arena,
+                                &camera,
+                                terrainGenerator,
+                                ballId,
+                                sandId,
+                                fairwayId,
+                                roughId,
+                                flagId,
+                                holeId,
+                                arrowId,
+                                groundParticlesId](const Arena &) {
+        const State &ball = arena->entities[ballId];
+
+        // camera follows ball
+        {
+            raylib::Vector3 pos = ball.position;
+            raylib::Vector3 cPos = camera.position;
+            raylib::Vector3 cTarget = camera.target;
+
+            raylib::Vector3 diff = pos - cTarget;
+            cPos += diff;
+            camera.position = cPos;
+            camera.target = pos;
         }
     });
 
